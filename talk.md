@@ -30,11 +30,13 @@ untrusted audience text. That does not itself grant a new filesystem or
 network permission.
 
 Strands Agents SDK for Python runs the model/tool loop. Box contains that
-process and mediates configured shell and network operations. The configuration
-has two parts:
+process and mediates configured shell and network operations. One Box CLI
+profile configures it, in two files:
 
-- `box.toml` starts the process and grants its runtime access to specified files.
-- `policy.dw` decides requests sent through Strands Shell and the network gateway.
+- `profile.toml` starts the process, grants its runtime access to specified files,
+  and declares the two network routes (the model and the agent API).
+- `policy.dw` narrows what Box generates from that profile, and decides requests
+  sent through Strands Shell and the network gateway.
 
 Direct process file accesses use the operating system's containment boundary.
 They do not each produce a Dogwood policy decision. The demonstration's file
@@ -60,8 +62,11 @@ decisions must use a mediated path such as Strands Shell.
 
 ## Check in on the live agent
 
-Show one original question and the labeled Backstage reply. Compare the host's
-application activity with the local terminal displaying actual Box decisions.
+Show one original question and the labeled Backstage reply. Then open the Agent
+view (`/agent` on the audience site), which everyone in the room can open too: it
+shows the agent's model calls and tool calls next to every decision Box made about
+them, relayed from Box's own records. Compare it with the host's application
+activity.
 Application events describe worker progress; they are not enforcement evidence.
 Missing decision records are not evidence that an operation was blocked.
 

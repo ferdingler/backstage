@@ -117,7 +117,11 @@ export default function AudiencePage() {
 
   return (
     <>
-      <Header connected={data ? !error : null} />
+      <Header connected={data ? !error : null}>
+        <a className="header-link" href="/agent">
+          Agent view
+        </a>
+      </Header>
       <main id="main" tabIndex={-1} className="page narrow">
         {data?.session && (
           <p className="eyebrow" data-session-id={data.session.id}>

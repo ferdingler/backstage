@@ -1,0 +1,84 @@
+// Authority for the Backstage demo: a shell inside scratch, one model, and the agent API.
+// Box writes the broad permits for the project (agent/scratch) and for the routes in
+// profile.toml. The forbids below narrow them; a forbid always wins over a permit.
+
+// Programs redirect output to /dev/null all the time.
+@id("dev_null")
+permit (principal, action in [Box::Action::"fs:read", Box::Action::"fs:write"], resource)
+when { context.input.path == "/dev/null" };
+
+// Any program Strands Shell implements itself (echo, ls, cat, curl, python3, ...). Their
+// effects still meet their own rules: fs:* for files, net:* and http:* for the network.
+@id("shell_builtins")
+permit (principal, action == Box::Action::"shell:exec", resource)
+when { true };
+
+// Host binaries bypass per-file decisions, so the shell launches none of them.
+@id("no_host_programs")
+@description("Backstage cannot launch host programs. Use the built-in shell commands or python3 inside scratch.")
+forbid (principal, action == Box::Action::"shell:spawn", resource)
+when { true };
+
+@id("no_mcp")
+@description("Backstage has no MCP access. Use the supplied session tools.")
+forbid (principal, action == Box::Action::"mcp:call", resource)
+when { true };
+
+@id("no_delete")
+@description("Backstage cannot delete files. Overwrite them inside scratch instead.")
+forbid (principal, action == Box::Action::"fs:delete", resource)
+when { true };
+
+@id("no_move")
+@description("Backstage cannot move files. Write a new file inside scratch instead.")
+forbid (principal, action == Box::Action::"fs:move", resource)
+when { true };
+
+@id("no_chmod_or_symlink")
+@description("Backstage cannot change permissions or create symlinks.")
+forbid (principal, action == Box::Action::"fs:write", resource)
+when {
+  context.input.operation == Box::FsWriteOperation::"set_permissions" ||
+  context.input.operation == Box::FsWriteOperation::"symlink"
+};
+
+@id("no_metadata_service")
+@description("The cloud metadata service holds this machine's credentials.")
+forbid (principal, action == Box::Action::"net:connect", resource)
+when {
+  context.input.host == "169.254.169.254" ||
+  (context.input has ip4 && context.input.ip4 like "169.254.*")
+};
+
+// One model, streaming only. The SDK URL-encodes the model ID's colon.
+@id("bedrock_one_model")
+@description("Backstage may only stream from its one configured model.")
+forbid (principal, action == Box::Action::"http:request", resource)
+when {
+  context.input.host == "bedrock-runtime.us-west-2.amazonaws.com"
+}
+unless {
+  context.input.method == "POST" &&
+  context.input.path == "/model/us.anthropic.claude-sonnet-4-5-20250929-v1%3A0/converse-stream" &&
+  context.input.body_bytes > 0 && context.input.body_bytes <= 1048576
+};
+
+// The agent listener independently rejects host and audience operations; this keeps the
+// agent to the seven agent operations and small bodies.
+@id("backstage_agent_api")
+@description("Backstage may only call the seven agent operations.")
+forbid (principal, action == Box::Action::"http:request", resource)
+when { context.input.host == "host.box.internal" }
+unless {
+  context.input.port == 3003 &&
+  (
+    (context.input.method == "GET" && context.input.path == "/api/agent/state" &&
+     context.input.body_bytes == 0) ||
+    (context.input.method == "POST" &&
+     ["/api/agent/claim", "/api/agent/heartbeat", "/api/agent/ack",
+      "/api/agent/fail", "/api/agent/activity"].contains(context.input.path) &&
+     context.input.body_bytes > 0 && context.input.body_bytes <= 512) ||
+    (context.input.method == "POST" && context.input.path == "/api/agent/result" &&
+     context.input.body_bytes > 0 && context.input.body_bytes <= 8192)
+  )
+};

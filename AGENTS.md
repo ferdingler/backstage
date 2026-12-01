@@ -34,8 +34,11 @@ backstage/
 │       ├── client.py
 │       └── prompt.md
 ├── box/
-│   ├── box.toml
-│   └── policy.dw
+│   ├── profile/               # Box CLI profile: profile.toml + policy.dw
+│   ├── run.sh                 # starts the agent with that profile
+│   ├── relay.py               # Box records → public Agent view
+│   └── decisions.py
+├── demo.sh                    # start/stop everything in tmux
 ├── talk.md                    # Presentation material
 ├── README.md                  # Pitch and setup instructions
 ├── AGENTS.md

@@ -4,7 +4,8 @@
     "/": ["public", "host"],
     "/broadcast": ["public", "host"],
     "/favicon.ico": ["public", "host"],
-    "/host": ["host"]
+    "/host": ["host"],
+    "/agent": ["public", "host"]
   },
   "api": {
     "/api/health": { "method": "GET", "channels": ["public", "host"] },
@@ -12,8 +13,10 @@
     "/api/broadcast": { "method": "GET", "channels": ["public", "host"] },
     "/api/questions": { "method": "POST", "channels": ["public", "host"] },
     "/api/votes": { "method": "PUT", "channels": ["public", "host"] },
+    "/api/trace": { "method": "GET", "channels": ["public", "host"] },
     "/api/host/state": { "method": "GET", "channels": ["host"] },
     "/api/host/control": { "method": "POST", "channels": ["host"], "maxBody": 262144, "$comment": "Carries session talking points." },
+    "/api/host/trace": { "method": "POST", "channels": ["host"], "maxBody": 524288, "$comment": "box/relay.py: Box decisions and agent traces." },
     "/api/agent/state": { "method": "GET", "channels": ["agent"] },
     "/api/agent/claim": { "method": "POST", "channels": ["agent"] },
     "/api/agent/heartbeat": { "method": "POST", "channels": ["agent"] },

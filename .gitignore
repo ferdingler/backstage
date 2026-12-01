@@ -12,10 +12,7 @@ agent/.env*
 agent/**/*.pyc
 agent/**/__pycache__/
 box/.runtime/
-box/state/
 box/__pycache__/
-box/box.local.toml
-box/policy.local.dw
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal

@@ -571,3 +571,60 @@ export async function question(
   if (!item) fail(404, "QUESTION_NOT_FOUND", "Question not found.");
   return row<QuestionRow>(item);
 }
+
+// Agent view -----------------------------------------------------------------
+
+/**
+ * Agent-view events: Box policy decisions and Strands trace spans that
+ * box/relay.py reads from the run's records.jsonl on the speaker's machine and
+ * posts to the host listener. Stored under the live generation, so a new or
+ * reset session starts with an empty view.
+ *
+ *   GEN#<gen>   T#<time ns, 20 digits>#<id>   one event
+ */
+export type TraceEvent = {
+  id: string;
+  at: number;
+  kind: string;
+  [field: string]: unknown;
+};
+export async function putTraces(generation: string, events: TraceEvent[]) {
+  const expires = ttl(Date.now() + 2 * 24 * 3600_000);
+  for (let i = 0; i < events.length; i += 25) {
+    let pending = events.slice(i, i + 25).map((event) => ({
+      PutRequest: {
+        Item: {
+          ...event,
+          pk: keys.generation(generation),
+          sk: `T#${event.id}`,
+          ttl: expires,
+        },
+      },
+    }));
+    for (let attempt = 0; pending.length && attempt < 5; attempt++) {
+      const result = await client().send(
+        new BatchWriteCommand({ RequestItems: { [table()]: pending } }),
+      );
+      pending = (result.UnprocessedItems?.[table()] ?? []) as typeof pending;
+      if (pending.length) await pause(100 * 2 ** attempt);
+    }
+  }
+}
+export async function recentTraces(generation: string, limit = 150) {
+  const { Items } = await client().send(
+    new QueryCommand({
+      TableName: table(),
+      KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
+      ExpressionAttributeValues: {
+        ":pk": keys.generation(generation),
+        ":prefix": "T#",
+      },
+      ScanIndexForward: false,
+      Limit: limit,
+    }),
+  );
+  return (Items ?? []).map((item) => {
+    const { pk: _pk, sk: _sk, ttl: _ttl, ...event } = item;
+    return event as TraceEvent;
+  });
+}

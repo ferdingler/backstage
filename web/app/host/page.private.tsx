@@ -695,6 +695,9 @@ export default function HostPage() {
   return (
     <>
       <Header label="Host" connected={data ? !error : null}>
+        <a className="header-link" href="/agent" target="_blank" rel="noreferrer">
+          Agent view
+        </a>
         <a
           className="button small"
           href="/broadcast"

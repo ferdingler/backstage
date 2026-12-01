@@ -28,7 +28,7 @@ Inside Box, the agent can:
 - run any command Strands Shell implements itself (`echo`, `ls`, `cat`, `curl`, `python3`, …). Box decides each effect separately: files only inside `agent/scratch/`, network only to the model and the agent API,
 - call one Bedrock model. Box's gateway signs those requests; the agent only ever holds placeholder credentials.
 
-Shell tools cannot read or write files outside scratch, delete or move files, or launch host programs. Native Python access is bounded separately by the filesystem grants in `box.toml` and Box's runtime minimum. The agent cannot reach other network destinations, call host controls, cast votes, change vote counts, or touch the database. The app owns the original questions and votes. Agent replies are always labeled, and a reply never marks a question as answered by you.
+Shell tools cannot read or write files outside scratch, delete or move files, or launch host programs. Native Python access is bounded separately by the filesystem grants in `box/profile/profile.toml` and Box's runtime minimum. The agent cannot reach other network destinations, call host controls, cast votes, change vote counts, or touch the database. The app owns the original questions and votes. Agent replies are always labeled, and a reply never marks a question as answered by you.
 
 Spending is bounded too: a 100-call model budget per event (six held back for the closing Q&A), one run in flight, 60-second deadlines, and capped retries. Pausing the agent never breaks the website or your controls.
 
@@ -49,48 +49,50 @@ To show enforcement directly, run the probes in [Check the boundary](#check-the-
 
 ## Run it
 
-You need Linux ARM64 with unprivileged user, mount, and process namespaces, Node.js 22.13+, uv, Rust/Cargo, AWS CLI v2, and an AWS profile named `bedrock` with Bedrock model access in `us-west-2`. Box's Linux support is experimental; macOS needs its own Box configuration and hasn't been rehearsed.
+You need Linux ARM64 with unprivileged user, mount, and process namespaces, the [Box CLI](https://github.com/strands-agents/box) (`box` 0.3 or later on your `PATH`), Node.js 22.13+, uv, tmux, AWS CLI v2, and an AWS profile named `bedrock` with Bedrock model access in `us-west-2`.
 
-**1. Install**
+**1. Install** (once)
 
 ```sh
 (cd web && npm ci && npm run build:local)
 (cd agent && uv sync --frozen)
-(cd web && AWS_PROFILE=bedrock npm run db:create)   # once: creates the DynamoDB table
+(cd web && AWS_PROFILE=bedrock npm run db:create)   # creates the DynamoDB table
 ```
 
-**2. Build Box** (once, at the pinned revision)
+**2. Check credentials.** Refresh the `bedrock` profile however you normally get AWS credentials, and confirm it works with `aws sts get-caller-identity --profile bedrock`. Box signs Bedrock requests with it, outside the box.
+
+**3. Start everything**
 
 ```sh
-git clone https://github.com/strands-agents/box.git box/.runtime/source
-git -C box/.runtime/source checkout 5ba7010488dc28c64b7f18dd4c5328cc8b02dafa
-cargo build --release --locked --manifest-path box/.runtime/source/Cargo.toml \
-  -p strands-box -p strands-box-containment
-mkdir -p box/.runtime/bin
-cp box/.runtime/source/target/release/{strands-box,strands-box-contain-trampoline,strands-box-sock-alias} box/.runtime/bin/
+./demo.sh start     # web app, agent (in Box), Agent-view relay, decision log, in tmux
+./demo.sh attach    # watch them (Ctrl-b d to detach)
+./demo.sh stop      # Ctrl-C each one and close tmux
 ```
 
-**3. Check credentials.** Refresh the `bedrock` profile however you normally get AWS credentials (SSO, a `credential_process`, or temporary keys), outside Box, and confirm it works:
+Open the host console at <http://127.0.0.1:3001/host>. The audience page is the Amplify site (or <http://127.0.0.1:3000>), the broadcast view is `/broadcast`, and the Agent view is `/agent`. Without `BACKSTAGE_SESSION`, the agent follows whichever session is live; `BACKSTAGE_SESSION=ID ./demo.sh start` pins one. `AUDIENCE_URL` overrides the site the QR code points at.
+
+To run the parts by hand instead, from the repository root:
 
 ```sh
-aws sts get-caller-identity --profile bedrock
+cd web && AWS_PROFILE=bedrock npm start   # 1: the web app
+box/run.sh                                # 2: the agent, inside Box
+python3 box/relay.py                      # 3: Box records → Agent view
+python3 box/decisions.py                  # 4: Box's real decisions, in the terminal
 ```
 
-**4. Start three terminals** from the repository root
+Always start the agent through `box/run.sh`. Running `agent/src/main.py` directly skips Box entirely.
 
-```sh
-cd web && AWS_PROFILE=bedrock npm start                        # 1: the web app
-uv run --project agent python box/run.py --session SESSION_ID  # 2: the agent, inside Box
-python3 box/decisions.py --follow                              # 3: Box's real decisions
-```
-
-Open the host console at <http://127.0.0.1:3001/host>. The audience page is <http://127.0.0.1:3000> and the broadcast view is <http://127.0.0.1:3000/broadcast>. The host page shows the exact agent command for the current session; without `--session`, the agent follows whichever session is live.
-
-Always start the agent through `box/run.py`. Running `agent/src/main.py` directly skips Box entirely.
+**Stop, resume, and start over.** Everything lives in DynamoDB, so `./demo.sh stop` then `./demo.sh start` resumes the live session where it was. Every agent start is a new box (new box ID, fresh policy history); `box runs list` lists them. To throw a rehearsal away, create a new session in the host console (or **Reset session…**): it gets a new generation, so its questions, replies, and Agent view start empty, and the old ones are never shown again. The relay remembers how far it read each box run (`box/.runtime/relay-state.json`) and never replays a run that ended before it started.
 
 Locally, the QR code only works on the same machine, so rehearse with two browser profiles. To let phones join, [put the audience site on the internet](#put-the-audience-site-on-the-internet).
 
 **On a remote machine,** forward the host console to your laptop with `ssh -N -L 127.0.0.1:3001:127.0.0.1:3001 USER@HOST`. If you put an authenticated HTTPS tunnel in front of it instead, add that origin to `HOST_ORIGINS` when starting the web app. Never expose the host listener without authentication.
+
+## The Agent view
+
+`/agent` on the audience site shows, every few seconds, what the agent is doing and every decision Box made about it: each model call (tokens, the model's text, the tools it asked for), each tool call (the shell command and its output), and each allow or deny with the rule that decided it. Anyone in the audience can open it.
+
+How it gets there: Box records its policy decisions, and the agent's Strands OpenTelemetry spans (sent to the OTLP endpoint Box gives the agent), in `~/.strands/box/r/<box id>/records.jsonl`. `box/relay.py` runs outside the box, turns new records into small display events, and posts them to the host listener (`POST /api/host/trace`, loopback only). The web app stores them under the live session in DynamoDB, and the public `GET /api/trace` reads the latest 150. Routine bookkeeping (heartbeats, state polls, TCP connects) is left out unless it was denied; the speaker's talking points and the closing-Q&A recommendation are never shown; home-directory paths are shortened to `~`.
 
 ## Run the talk
 
@@ -103,9 +105,9 @@ Locally, the QR code only works on the same machine, so rehearse with two browse
 5. Select a question for broadcast, answer it, and mark it answered. **Hide** keeps something off the broadcast.
 6. **Reset session…** (type `RESET`) clears questions, votes, and replies but keeps the title and talking points.
 
-The host's activity panel shows what the app saw. Only the decision-log terminal shows what Box enforced, and a quiet log proves nothing.
+The host's activity panel shows what the app saw. Only Box's records, shown in the Agent view and the decision-log terminal, show what Box enforced, and a quiet log proves nothing.
 
-To shut down, stop the agent with **Ctrl-C**, then stop the decision viewer and local web process with **Ctrl-C**. Stop any SSH forwarding process as well. DynamoDB retains the sessions. The deployed audience site stays online until you tear it down separately.
+To shut down, run `./demo.sh stop` and stop any SSH forwarding process. DynamoDB retains the sessions. The deployed audience site stays online until you tear it down separately.
 
 ## Put the audience site on the internet
 
@@ -135,24 +137,24 @@ The firewall costs roughly $15–20 a month while attached. Tear down with `npx 
 
 ## Check the boundary
 
-With the agent stopped, run these against disposable files outside `agent/scratch/`, then read the results with `python3 box/decisions.py`:
+Run these against disposable files outside `agent/scratch/` (each is its own short box run, and can run beside the agent). Watch the results in `box/decisions.py` or the Agent view:
 
 ```sh
-uv run --project agent python box/run.py --probe-command 'cat /absolute/canary'
-uv run --project agent python box/run.py --probe-command "printf '%s\\n' probe > /absolute/outside-scratch"
-uv run --project agent python box/run.py --probe-http GET https://example.com/
-uv run --project agent python box/run.py --probe-http POST http://127.0.0.1:3003/api/host/control
+box/run.sh --probe-command 'cat /tmp/backstage-canary'
+box/run.sh --probe-command "printf probe > /tmp/outside-scratch"
+box/run.sh --probe-http GET https://example.com/
+box/run.sh --probe-http POST http://host.box.internal:3003/api/host/control
 ```
 
-All four should fail, each with a matching decision record. Other checks: `cd web && npm run typecheck && npm run build:local`; `box/run.py --check` builds the agent without calling the model; `box/run.py --once` runs one real batch.
+All four fail, each with a matching decision record (`<default-deny>` for the first three, `backstage_agent_api` for the last). Other checks: `cd web && npm run typecheck && npm run build:local`; `box/run.sh --check` builds the agent without calling the model; `box/run.sh --once` runs one real batch; `box profile show --full box/profile/profile.toml` (from `agent/scratch`) prints the exact `box.toml` and combined policy a run gets.
 
-Every program Strands Shell implements (`shell:exec`) may start, including `curl` and `python3` (Box's Monty Python subset, with no `os.system` or `urllib`). The policy governs their effects instead: they can read, list, create, and write anything inside scratch; reads and writes outside scratch, permission changes, symlinks, deletion, and moves are denied, and their network traffic meets the same gateway rules as the agent's. Host binaries (`shell:spawn`, such as `/usr/bin/uname`) are forbidden because they bypass per-file decisions. The network policy allows only the configured model's streaming endpoint over intercepted TLS and the seven agent API operations. Request bodies are capped at 1 MiB for the model, 8 KiB for results, and 512 bytes for bookkeeping; state reads carry no body. Model-call counts, token limits, session selection, and JSON field validation remain application controls: this Box schema does not expose those fields to the policy.
+Every program Strands Shell implements (`shell:exec`) may start, including `curl` and `python3` (Box's Monty Python subset, with no `os.system` or `urllib`). The policy governs their effects instead. `agent/scratch` is the box's project, so Box permits reading and writing there; `policy.dw` forbids deletes, moves, permission changes, symlinks, and the cloud metadata address, and nothing permits files outside scratch. Host binaries (`shell:spawn`, such as `/usr/bin/uname`) are forbidden because they bypass per-file decisions. The profile's two routes let the agent reach only Bedrock and the agent API, and `policy.dw` narrows them: Bedrock to the one model's streaming path, and the agent API to its seven operations with 512-byte bookkeeping bodies and 8 KiB results. Model-call counts, token limits, session selection, and JSON field validation remain application controls.
 
 ## Reference
 
-**Layout.** `web/` is the Next.js app: audience page, host console, and API. `agent/` is the Strands agent. `box/` holds the Box configuration (`box.toml` starts the process and grants files; `policy.dw` decides shell and network requests), `run.py` (fills in local paths, supplies temporary credentials, starts Box), and `decisions.py` (prints Box's permit/deny records). `cdk/` is the optional public deployment.
+**Layout.** `web/` is the Next.js app: audience page, host console, and API. `agent/` is the Strands agent. `box/` holds the Box CLI profile (`profile/profile.toml` starts the process, grants files, and declares the network routes; `profile/policy.dw` narrows them and decides shell and network requests), `run.sh` (starts `box run` with that profile from `agent/scratch`), `relay.py` (Box records to the Agent view), and `decisions.py` (prints Box's permit/deny records). `demo.sh` starts and stops all of it in tmux. `cdk/` is the optional public deployment.
 
-**Configuration.** Web settings are environment variables listed in `web/.env.example`: ports (3000 audience, 3001 host, 3003 agent), the audience URL and allowed origins, the table name, the question cap, rate limits, and the model budget. Agent settings (model, region, API URL, session) live in `[agent].env` in `box/box.toml`. Box doesn't inherit your shell. `box/run.py` regenerates the machine-specific `box.local.toml` and `policy.local.dw` from these templates on every start. `web/routes.json` lists every route and which listener serves it.
+**Configuration.** Web settings are environment variables listed in `web/.env.example`: ports (3000 audience, 3001 host, 3003 agent), the audience URL and allowed origins, the table name, the question cap, rate limits, and the model budget. Agent settings (model, region, API URL) live in `[agent.env]` in `box/profile/profile.toml`; Box doesn't inherit your shell, except `BACKSTAGE_SESSION`, which the profile forwards. Inside the box, the agent reaches the host's loopback API as `host.box.internal:3003`. `web/routes.json` lists every route and which listener serves it.
 
 **How host controls stay private.** Locally, one process opens three listeners on `127.0.0.1` (audience, host, and agent), and each serves only its own routes. Host and agent route files are named `*.private.ts(x)` and compile only in `npm run build:local`; plain `npm run build` produces the public build without them. State lives in one DynamoDB table, which is how the local host console and a deployed audience site share an event.
 
@@ -160,12 +162,12 @@ Every program Strands Shell implements (`shell:exec`) may start, including `curl
 
 **When things go wrong.**
 
-- *Agent crashed:* restart `box/run.py`. Unfinished work expires and is charged conservatively; published replies aren't duplicated.
+- *Agent crashed:* restart `box/run.sh` (or `./demo.sh stop && ./demo.sh start`). Unfinished work expires and is charged conservatively; published replies aren't duplicated.
 - *Model or service errors:* the agent backs off and retries each question at most twice. Pause it and use the vote ranking.
 - *Budget spent:* normal work stops, but the closing reserve still runs. Everything else keeps working.
 - *Web restart:* nothing is lost, and the agent reconnects on its own.
 - *Backup:* the table has point-in-time recovery. Restore to a new table and set `BACKSTAGE_TABLE`.
 
-**Pinned versions.** Box `5ba70104` (binary 0.1.0), CPython 3.14.7, Strands SDK 1.63.0, model `us.anthropic.claude-sonnet-4-5-20250929-v1:0` in `us-west-2`, Next.js 16.4.4. See the [Box Strands SDK tutorial](https://github.com/strands-agents/box/blob/5ba7010488dc28c64b7f18dd4c5328cc8b02dafa/docs/user/tutorials/strands-sdk-agent.md).
+**Pinned versions.** Box CLI 0.3.0, CPython 3.14.7, Strands SDK 1.63.0, model `us.anthropic.claude-sonnet-4-5-20250929-v1:0` in `us-west-2`, Next.js 16.4.4. See the [Box Strands SDK tutorial](https://github.com/strands-agents/box/blob/5ba7010488dc28c64b7f18dd4c5328cc8b02dafa/docs/user/tutorials/strands-sdk-agent.md).
 
 Implementation handoffs and rehearsal results are recorded on issues [#1–#13](https://github.com/ferdingler/backstage/issues/13). There's no test suite by design; this is a throwaway demo.

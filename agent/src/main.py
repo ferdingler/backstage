@@ -219,6 +219,24 @@ class Worker:
         return 0
 
 
+def setup_traces() -> None:
+    """Send Strands' OpenTelemetry spans to the OTLP endpoint Box gives the agent.
+
+    Box records them in the run's records.jsonl beside its policy decisions, where
+    box/relay.py picks both up for the public Agent view.
+    """
+    endpoint = os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") or os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
+    if not endpoint:
+        print("Backstage: no OTLP endpoint from Box; agent traces off", flush=True)
+        return
+    try:
+        from strands.telemetry import StrandsTelemetry
+        StrandsTelemetry().setup_otlp_exporter()
+        print("Backstage: agent traces go to Box", flush=True)
+    except Exception as error:  # Traces are a nicety; never block the demo on them.
+        print(f"Backstage: agent traces off ({type(error).__name__})", flush=True)
+
+
 async def main() -> int:
     parser = argparse.ArgumentParser(description="Backstage: one bounded local Strands worker. Run inside Box.")
     parser.add_argument("--check", action="store_true", help="check SDK/model construction without invoking the provider")
@@ -234,6 +252,9 @@ async def main() -> int:
     # request details. Application statuses and typed activity are emitted above.
     logging.getLogger("strands").setLevel(logging.CRITICAL)
     logging.getLogger("botocore").setLevel(logging.CRITICAL)
+    logging.getLogger("opentelemetry").setLevel(logging.CRITICAL)
+    if not (args.probe_http or args.probe_command):
+        setup_traces()
     if args.probe_http:
         method, url = args.probe_http
         parsed = urlsplit(url)

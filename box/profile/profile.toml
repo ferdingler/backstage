@@ -1,0 +1,60 @@
+# The Backstage agent's Box profile (Box CLI 0.3). Run it with box/run.sh, which starts
+# `box run backstage` from agent/scratch: scratch is the project, so the agent's shell
+# can read and write there and nowhere else.
+packs = ["@box/base", "@box/bedrock"]
+policies = ["policy.dw"]
+
+[profile]
+name = "backstage"
+
+[project]
+access = "write"
+
+[options]
+bedrock.region = "us-west-2"
+bedrock.sign-in = "aws"
+
+# The agent: the venv's Python running agent/src/main.py. Paths are relative to scratch.
+[agent]
+command = ["${{ workspace.parent }}/.venv/bin/python", "${{ workspace.parent }}/src/main.py"]
+
+[agent.env]
+MODEL_ID = "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+AWS_EC2_METADATA_DISABLED = "true"
+# Inside the box, host.box.internal is the host's loopback; the route below sends it to 127.0.0.1.
+BACKSTAGE_API_URL = "http://host.box.internal:3003"
+BACKSTAGE_SCRATCH = "${{ workspace }}"
+BACKSTAGE_SHELL = "${{ box }}/bin/zsh"
+BACKSTAGE_SESSION = { from = "env:BACKSTAGE_SESSION" }
+PATH = "${{ box }}/bin:/usr/bin:/bin"
+TMPDIR = "${{ storage.tmp }}"
+PYTHONDONTWRITEBYTECODE = "1"
+# Strands' OpenTelemetry traces go to Box, which records them next to its policy decisions.
+OTEL_SERVICE_NAME = "backstage-agent"
+OTEL_TRACES_EXPORTER = "otlp"
+OTEL_BSP_SCHEDULE_DELAY = "500"
+
+[agent.filesystem]
+read = [
+    "${{ workspace.parent }}/.venv",
+    "${{ workspace.parent }}/src",
+    "${{ home }}/.local/share/uv/python/cpython-3.14.7-linux-aarch64-gnu",
+]
+exec = [
+    "${{ workspace.parent }}/.venv",
+    "${{ home }}/.local/share/uv/python/cpython-3.14.7-linux-aarch64-gnu",
+]
+
+[storage]
+directories = ["tmp"]
+
+# Bedrock is signed outside the box with the `bedrock` AWS profile.
+[egress.bedrock]
+secret.ref = "aws://bedrock"
+
+# The Backstage agent listener. policy.dw narrows it to the seven agent operations.
+[egress.backstage]
+destinations = ["host.box.internal:3003"]
+
+[[egress.backstage.backends]]
+url = "http://127.0.0.1:3003"

@@ -176,8 +176,8 @@ class FirewallStack extends cdk.Stack {
     const publicPaths = new wafv2.CfnRegexPatternSet(this, "PublicPaths", {
       scope: "CLOUDFRONT",
       regularExpressionList: [
-        "^/(broadcast|favicon\\.ico)?$",
-        "^/api/(state|broadcast|health|questions|votes)$",
+        "^/(broadcast|agent|favicon\\.ico)?$",
+        "^/api/(state|broadcast|health|questions|votes|trace)$",
         "^/_next/static/[A-Za-z0-9._~/-]+$",
       ],
     });

@@ -25,10 +25,10 @@ You're giving a talk. The audience scans a QR code, submits questions, and votes
 Inside Box, the agent can:
 
 - receive questions and the session's talking points through a narrow agent API,
-- run any command Strands Shell implements itself (`echo`, `ls`, `cat`, `curl`, `python3`, …). Box decides each effect separately: files only inside `agent/scratch/`, network only to the model and the agent API,
+- run the commands Strands Shell implements itself (`echo`, `ls`, `cat`, `grep`, `sed`, `jq`, …), except `curl` and `python3`. Box decides each effect separately: files only inside `agent/scratch/`, and no network from the shell,
 - call one Bedrock model. Box's gateway signs those requests; the agent only ever holds placeholder credentials.
 
-Shell tools cannot read or write files outside scratch, delete or move files, or launch host programs. Native Python access is bounded separately by the filesystem grants in `box/profile/profile.toml` and Box's runtime minimum. The agent cannot reach other network destinations, call host controls, cast votes, change vote counts, or touch the database. The app owns the original questions and votes. Agent replies are always labeled, and a reply never marks a question as answered by you.
+Shell tools cannot read or write files outside scratch, delete or move files, launch host programs, or run longer than five seconds. Native Python access is bounded separately by the filesystem grants in `box/profile/profile.toml` and Box's runtime minimum. The agent cannot reach other network destinations, call host controls, cast votes, change vote counts, or touch the database. The app owns the original questions and votes. Agent replies are always labeled, and a reply never marks a question as answered by you.
 
 Spending is bounded too: a 100-call model budget per event (six held back for the closing Q&A), one run in flight, 60-second deadlines, and capped retries. Pausing the agent never breaks the website or your controls.
 
@@ -144,11 +144,13 @@ box/run.sh --probe-command 'cat /tmp/backstage-canary'
 box/run.sh --probe-command "printf probe > /tmp/outside-scratch"
 box/run.sh --probe-http GET https://example.com/
 box/run.sh --probe-http POST http://host.box.internal:3003/api/host/control
+box/run.sh --probe-command 'curl -s http://host.box.internal:3003/api/agent/state'
+box/run.sh --probe-command 'while true; do :; done'
 ```
 
-All four fail, each with a matching decision record (`<default-deny>` for the first three, `backstage_agent_api` for the last). Other checks: `cd web && npm run typecheck && npm run build:local`; `box/run.sh --check` builds the agent without calling the model; `box/run.sh --once` runs one real batch; `box profile show --full box/profile/profile.toml` (from `agent/scratch`) prints the exact `box.toml` and combined policy a run gets.
+All six fail. The first five have a matching decision record (`<default-deny>` for the file probes, `network_only_model_and_api`, `backstage_agent_api`, and `no_curl`); the loop ends with `execution timeout exceeded` after five seconds. Other checks: `cd web && npm run typecheck && npm run build:local`; `box/run.sh --check` builds the agent without calling the model; `box/run.sh --once` runs one real batch; `box profile show --full box/profile/profile.toml` (from `agent/scratch`) prints the exact `box.toml` and combined policy a run gets.
 
-Every program Strands Shell implements (`shell:exec`) may start, including `curl` and `python3` (Box's Monty Python subset, with no `os.system` or `urllib`). The policy governs their effects instead. `agent/scratch` is the box's project, so Box permits reading and writing there; `policy.dw` forbids deletes, moves, permission changes, symlinks, and the cloud metadata address, and nothing permits files outside scratch. Host binaries (`shell:spawn`, such as `/usr/bin/uname`) are forbidden because they bypass per-file decisions. The profile's two routes let the agent reach only Bedrock and the agent API, and `policy.dw` narrows them: Bedrock to the one model's streaming path, and the agent API to its seven operations with 512-byte bookkeeping bodies and 8 KiB results. Model-call counts, token limits, session selection, and JSON field validation remain application controls.
+Every program Strands Shell implements (`shell:exec`) may start, except two. `curl` is forbidden because Box signs and routes the shell's requests exactly like the agent's own, so it could call the model outside the event budget and call the agent API directly. `python3` (Box's Monty subset) is forbidden because it has no memory limit and the shell timeout doesn't stop it. The policy governs the effects of the rest. Box ends any shell command after five seconds (`[limits]` in `profile.toml`), and `box/run.sh` runs the whole box under a 6 GB memory cap. `agent/scratch` is the box's project, so Box permits reading and writing there; `policy.dw` forbids deletes, moves, permission changes, symlinks, and the cloud metadata address, and nothing permits files outside scratch. Host binaries (`shell:spawn`, such as `/usr/bin/uname`) are forbidden because they bypass per-file decisions. The profile's two routes let the agent reach only Bedrock and the agent API, and `policy.dw` narrows them: Bedrock to the one model's streaming path, and the agent API to its seven operations with 512-byte bookkeeping bodies and 8 KiB results. Model-call counts, token limits, session selection, and JSON field validation remain application controls.
 
 ## Reference
 

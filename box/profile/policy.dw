@@ -7,15 +7,32 @@
 permit (principal, action in [Box::Action::"fs:read", Box::Action::"fs:write"], resource)
 when { context.input.path == "/dev/null" };
 
-// Any program Strands Shell implements itself (echo, ls, cat, curl, python3, ...). Their
+// Any program Strands Shell implements itself (echo, ls, cat, grep, sed, jq, ...). Their
 // effects still meet their own rules: fs:* for files, net:* and http:* for the network.
 @id("shell_builtins")
 permit (principal, action == Box::Action::"shell:exec", resource)
 when { true };
 
+// Box cannot tell the shell's curl from the agent's own requests, and it signs both. From
+// the shell, curl could call the model with any prompt, outside the event's model budget,
+// and call the agent API to claim, fail, or publish work. No other host is reachable, so
+// nothing useful is lost.
+@id("no_curl")
+@description("Backstage's shell has no HTTP client. Only the agent itself talks to its model and the agent API; every other host is denied.")
+forbid (principal, action == Box::Action::"shell:exec", resource)
+when { context.input.program == "curl" };
+
+// Box's built-in Python (Monty) has no memory limit, and the shell timeout does not stop
+// it: one loop took 13 GB in five seconds, and `while True: pass` holds a core until the
+// box exits.
+@id("no_python")
+@description("Backstage's shell has no Python. Use the built-in shell commands inside scratch.")
+forbid (principal, action == Box::Action::"shell:exec", resource)
+when { context.input.program == "python3" || context.input.program == "python" };
+
 // Host binaries bypass per-file decisions, so the shell launches none of them.
 @id("no_host_programs")
-@description("Backstage cannot launch host programs. Use the built-in shell commands or python3 inside scratch.")
+@description("Backstage cannot launch host programs. Use the built-in shell commands inside scratch.")
 forbid (principal, action == Box::Action::"shell:spawn", resource)
 when { true };
 
@@ -51,7 +68,7 @@ when {
 };
 
 // The network is the model and the agent API, nothing else. Box already denies
-// unrouted hosts by default; this says so explicitly, for curl, python3, and the agent.
+// unrouted hosts by default; this says so explicitly, for the shell and the agent.
 @id("network_only_model_and_api")
 @description("Backstage may only reach its model and the Backstage agent API.")
 forbid (principal, action == Box::Action::"net:connect", resource)

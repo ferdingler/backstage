@@ -18,4 +18,12 @@ aws sts get-caller-identity --profile bedrock >/dev/null 2>&1 \
   || { echo "The 'bedrock' AWS profile has no working credentials. Refresh them and retry." >&2; exit 2; }
 mkdir -p "$root/agent/scratch"
 cd "$root/agent/scratch"
-exec box run "$root/box/profile/profile.toml" --no-banner -- "$@"
+# Box's shell has no memory limit of its own, so the whole box runs under a 6 GB cap: a
+# command that outgrows it ends this agent instead of starving the machine.
+cap=()
+if systemd-run --user --scope -q -p MemoryMax=6G true 2>/dev/null; then
+  cap=(systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0)
+else
+  echo "No user systemd scope here: the box runs without a memory cap." >&2
+fi
+exec "${cap[@]}" box run "$root/box/profile/profile.toml" --no-banner -- "$@"

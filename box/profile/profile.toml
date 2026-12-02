@@ -48,6 +48,11 @@ exec = [
 [storage]
 directories = ["tmp"]
 
+# Box stops any shell command after five seconds and frees what it held. Without this, a
+# runaway loop keeps its core and memory after the agent's own tool timeout gives up on it.
+[limits]
+shell.timeout = 5
+
 # Bedrock is signed outside the box with the `bedrock` AWS profile.
 [egress.bedrock]
 secret.ref = "aws://bedrock"

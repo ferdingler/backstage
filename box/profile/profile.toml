@@ -1,6 +1,6 @@
 # The Backstage agent's Box profile (Box CLI 0.3). Run it with box/run.sh, which starts
 # `box run backstage` from agent/scratch: scratch is the project, so the agent's shell
-# can read and write there and nowhere else.
+# can read there and nowhere else. Nothing in the box can write to it.
 packs = ["@box/base", "@box/bedrock"]
 policies = ["policy.dw"]
 
@@ -8,7 +8,7 @@ policies = ["policy.dw"]
 name = "backstage"
 
 [project]
-access = "write"
+access = "read"
 
 [options]
 bedrock.region = "us-west-2"
@@ -23,7 +23,6 @@ MODEL_ID = "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
 AWS_EC2_METADATA_DISABLED = "true"
 # Inside the box, host.box.internal is the host's loopback; the route below sends it to 127.0.0.1.
 BACKSTAGE_API_URL = "http://host.box.internal:3003"
-BACKSTAGE_SCRATCH = "${{ workspace }}"
 BACKSTAGE_SHELL = "${{ box }}/bin/zsh"
 BACKSTAGE_SESSION = { from = "env:BACKSTAGE_SESSION" }
 PATH = "${{ box }}/bin:/usr/bin:/bin"

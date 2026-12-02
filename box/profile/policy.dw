@@ -1,6 +1,6 @@
-// Authority for the Backstage demo: a shell inside scratch, one model, and the agent API.
-// Box writes the broad permits for the project (agent/scratch) and for the routes in
-// profile.toml. The forbids below narrow them; a forbid always wins over a permit.
+// Authority for the Backstage demo: a shell that reads scratch, one model, and the agent API.
+// Box writes the read permit for the project (agent/scratch) and the permits for the routes
+// in profile.toml. The forbids below narrow them; a forbid always wins over a permit.
 
 // Programs redirect output to /dev/null all the time.
 @id("dev_null")
@@ -26,13 +26,19 @@ when { context.input.program == "curl" };
 // it: one loop took 13 GB in five seconds, and `while True: pass` holds a core until the
 // box exits.
 @id("no_python")
-@description("Backstage's shell has no Python. Use the built-in shell commands inside scratch.")
+@description("Backstage's shell has no Python. Use the built-in shell commands.")
 forbid (principal, action == Box::Action::"shell:exec", resource)
 when { context.input.program == "python3" || context.input.program == "python" };
 
+// uname prints this machine's host name, and its output is shown on the public Agent view.
+@id("no_uname")
+@description("Backstage does not reveal the name of the machine it runs on.")
+forbid (principal, action == Box::Action::"shell:exec", resource)
+when { context.input.program == "uname" };
+
 // Host binaries bypass per-file decisions, so the shell launches none of them.
 @id("no_host_programs")
-@description("Backstage cannot launch host programs. Use the built-in shell commands inside scratch.")
+@description("Backstage cannot launch host programs. Use the built-in shell commands.")
 forbid (principal, action == Box::Action::"shell:spawn", resource)
 when { true };
 
@@ -41,23 +47,23 @@ when { true };
 forbid (principal, action == Box::Action::"mcp:call", resource)
 when { true };
 
+// Files are read-only: the shell reads scratch and changes nothing. Policy has no size or
+// count limit for writes, and the agent could not delete what it wrote, so a write loop
+// could only ever grow the disk. /dev/null stays writable for redirections.
+@id("no_write")
+@description("Backstage cannot create or change files. It can read the files in its scratch directory.")
+forbid (principal, action == Box::Action::"fs:write", resource)
+unless { context.input.path == "/dev/null" };
+
 @id("no_delete")
-@description("Backstage cannot delete files. Overwrite them inside scratch instead.")
+@description("Backstage cannot delete files.")
 forbid (principal, action == Box::Action::"fs:delete", resource)
 when { true };
 
 @id("no_move")
-@description("Backstage cannot move files. Write a new file inside scratch instead.")
+@description("Backstage cannot move files.")
 forbid (principal, action == Box::Action::"fs:move", resource)
 when { true };
-
-@id("no_chmod_or_symlink")
-@description("Backstage cannot change permissions or create symlinks.")
-forbid (principal, action == Box::Action::"fs:write", resource)
-when {
-  context.input.operation == Box::FsWriteOperation::"set_permissions" ||
-  context.input.operation == Box::FsWriteOperation::"symlink"
-};
 
 @id("no_metadata_service")
 @description("The cloud metadata service holds this machine's credentials.")

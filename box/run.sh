@@ -7,7 +7,7 @@
 #   box/run.sh --once               run one real batch, then exit
 #   box/run.sh --probe-command CMD  run one shell command through Box's policy
 #
-# agent/scratch is the box's project: the only folder its shell can read and write.
+# agent/scratch is the box's project: the only folder its shell can read. It is read-only.
 # The profile is box/profile/profile.toml; its policy is box/profile/policy.dw.
 # Every start is a fresh box (new box ID, fresh policy history). Ctrl-C stops it.
 set -euo pipefail

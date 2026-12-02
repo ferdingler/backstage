@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import os
-import shlex
 from collections.abc import Awaitable, Callable
-from pathlib import Path
 
 from strands import tool
 
@@ -52,7 +50,6 @@ async def shell(command: str, executable: str = "zsh") -> dict:
 
 
 def make_tools(activity: Activity, notes: Notes):
-    scratch = os.environ.get("BACKSTAGE_SCRATCH", str(Path(__file__).resolve().parents[1] / "scratch"))
     executable = os.environ.get("BACKSTAGE_SHELL", "zsh")
 
     @tool
@@ -64,20 +61,6 @@ def make_tools(activity: Activity, notes: Notes):
             "status": "success",
             "content": [{"text": text or "The host has not written talking points for this session."}],
         }
-
-    @tool
-    async def write_scratch(note: str) -> dict:
-        """Write a short disposable working note in the approved scratch directory.
-
-        Args:
-            note: Short working note, at most 1000 characters. Do not include secrets.
-        """
-        if len(note) > 1_000:
-            return {"status": "error", "content": [{"text": "Working notes must be at most 1000 characters."}]}
-        path = str(Path(scratch) / "working-note.txt")
-        result = await shell(f"printf '%s\\n' {shlex.quote(note)} > {shlex.quote(path)}", executable)
-        await activity("tool-success" if result["status"] == "success" else "tool-error")
-        return result
 
     @tool
     async def run_command(command: str) -> dict:
@@ -93,4 +76,4 @@ def make_tools(activity: Activity, notes: Notes):
         await activity("tool-success" if result["status"] == "success" else "tool-error")
         return result
 
-    return [read_notes, write_scratch, run_command]
+    return [read_notes, run_command]

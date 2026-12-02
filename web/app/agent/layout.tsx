@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Agent view" };
+export const metadata: Metadata = { title: "Agent View" };
 
 export default function AgentLayout({
   children,

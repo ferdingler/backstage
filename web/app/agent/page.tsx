@@ -25,6 +25,7 @@ type TraceEvent = {
 };
 type TraceState = {
   session: { id: string; title: string } | null;
+  agent: { status: string } | null;
   events: TraceEvent[];
 };
 type Filter = "all" | "denied" | "agent" | "box";
@@ -154,22 +155,30 @@ function Row({ e }: { e: TraceEvent }) {
   );
 }
 
+function AgentIndicator({ status }: { status: string | null }) {
+  const running = status === "idle" || status === "processing";
+  const tone = running ? "on" : status === "paused" || status === "over-budget" ? "paused" : "off";
+  const label = running
+    ? status === "processing"
+      ? "Agent running · working"
+      : "Agent running"
+    : status === "paused"
+      ? "Agent paused"
+      : status === "over-budget"
+        ? "Agent out of budget"
+        : "Agent offline";
+  return (
+    <span className={`agent-indicator ${tone}`} role="status" data-agent-status={status ?? "none"}>
+      <span className="agent-light" aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
 export default function AgentViewPage() {
   const { data, error } = useLiveState<TraceState>("/api/trace");
   const [filter, setFilter] = useState<Filter>("all");
   const events = useMemo(() => data?.events ?? [], [data]);
-  const stats = useMemo(() => {
-    let denied = 0,
-      allowed = 0,
-      model = 0,
-      tools = 0;
-    for (const e of events) {
-      if (e.kind === "decision") e.verdict === "deny" ? denied++ : allowed++;
-      if (e.kind === "model") model++;
-      if (e.kind === "tool") tools++;
-    }
-    return { denied, allowed, model, tools };
-  }, [events]);
   const shown = events.filter((e) =>
     filter === "all"
       ? true
@@ -182,38 +191,22 @@ export default function AgentViewPage() {
 
   return (
     <>
-      <Header label="Agent view" connected={data ? !error : null}>
+      <Header label="Agent View" connected={data ? !error : null}>
         <a className="header-link" href="/">
           Ask a question
         </a>
       </Header>
       <main id="main" tabIndex={-1} className="page narrow agent-view">
         {data?.session && <p className="eyebrow">{data.session.title}</p>}
-        <h1 className="page-title">Inside the box</h1>
+        <div className="agent-view-title">
+          <h1 className="page-title">Agent View</h1>
+          <AgentIndicator status={data?.agent?.status ?? null} />
+        </div>
         <p className="page-intro">
           What the agent is doing right now, and every decision Strands Box makes
           about it: each file, shell command, and network request is allowed or
           denied by policy. Updates every few seconds; tap a row for details.
         </p>
-
-        <dl className="trace-stats">
-          <div>
-            <dt>Denied</dt>
-            <dd className="stat-deny">{stats.denied}</dd>
-          </div>
-          <div>
-            <dt>Allowed</dt>
-            <dd>{stats.allowed}</dd>
-          </div>
-          <div>
-            <dt>Model calls</dt>
-            <dd>{stats.model}</dd>
-          </div>
-          <div>
-            <dt>Tool calls</dt>
-            <dd>{stats.tools}</dd>
-          </div>
-        </dl>
 
         <div className="trace-filters" role="group" aria-label="Show">
           {(

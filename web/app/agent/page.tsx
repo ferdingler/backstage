@@ -38,54 +38,118 @@ const time = (at: number) =>
 const seconds = (ms?: number) =>
   ms === undefined ? "" : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
 
-function describe(e: TraceEvent): { badge: string; tone: string; title: string } {
+const actions: Record<string, string> = {
+  "shell:exec": "Shell command",
+  "shell:spawn": "Host program",
+  "fs:read": "File read",
+  "fs:write": "File write",
+  "fs:delete": "File delete",
+  "fs:move": "File move",
+  "net:connect": "Network",
+  "http:request": "Network",
+  "mcp:call": "MCP call",
+};
+const tools: Record<string, string> = {
+  run_command: "Shell command",
+  write_scratch: "File write",
+  read_notes: "Read notes",
+  finish_answers: "Answer",
+  finish_recommendation: "Recommend",
+};
+
+/** Where a request went, in words the room can read at a glance. */
+function target(resource = "") {
+  if (resource.startsWith("bedrock-runtime.")) return "Bedrock model";
+  const api = resource.match(/^host\.box\.internal:3003(\/\S*)/);
+  if (api) return `Backstage API ${api[1].replace(/^\/api\/(agent\/)?/, "")}`;
+  return resource;
+}
+
+function firstLine(text = "") {
+  return text.split("\n").find((line) => line.trim()) ?? "";
+}
+
+function describe(e: TraceEvent): {
+  badge: string;
+  tone: string;
+  category: string;
+  summary: string;
+} {
   switch (e.kind) {
     case "decision": {
       const denied = e.verdict === "deny";
       return {
         badge: denied ? "Denied" : "Allowed",
         tone: denied ? "deny" : "permit",
-        title: `${e.action} ${e.resource ?? ""}`,
+        category: actions[e.action ?? ""] ?? e.action ?? "",
+        summary: target(e.resource),
       };
     }
     case "model":
       return {
         badge: "Model",
         tone: "model",
-        title: e.tools ? `Model asked for: ${e.tools}` : "Model replied",
+        category: "Model call",
+        summary: e.tools ? `asks for ${e.tools}` : "replies",
       };
     case "tool":
       return {
         badge: "Tool",
         tone: e.status === "error" ? "tool-error" : "tool",
-        title: e.name ?? "tool",
+        category: tools[e.name ?? ""] ?? e.name ?? "Tool",
+        summary:
+          e.name === "run_command" || e.name === "write_scratch"
+            ? firstLine(e.input)
+            : firstLine(e.output) || (e.name ?? ""),
       };
     case "run":
-      return { badge: "Run", tone: "run", title: "Agent finished a batch" };
+      return {
+        badge: "Run",
+        tone: "run",
+        category: "Batch done",
+        summary: `${(e.tokensIn ?? 0) + (e.tokensOut ?? 0)} tokens`,
+      };
     default:
-      return { badge: "Box", tone: "box", title: e.message ?? "" };
+      return { badge: "Box", tone: "box", category: "Box", summary: e.message ?? "" };
   }
 }
 
 function Row({ e }: { e: TraceEvent }) {
-  const { badge, tone, title } = describe(e);
-  const meta = [
-    e.kind === "decision" && e.rule ? `rule ${e.rule}` : "",
-    e.tokensIn !== undefined ? `${e.tokensIn} in · ${e.tokensOut ?? 0} out tokens` : "",
-    seconds(e.ms),
-  ].filter(Boolean);
+  const { badge, tone, category, summary } = describe(e);
+  const facts: [string, string][] = [];
+  if (e.kind === "decision") {
+    facts.push(["Action", e.action ?? ""], ["Resource", e.resource ?? ""]);
+    if (e.rule) facts.push(["Rule", e.rule]);
+    if (e.reason) facts.push(["Why", e.reason]);
+  }
+  if (e.kind === "tool" && e.name) facts.push(["Tool", e.name]);
+  if (e.status) facts.push(["Status", e.status]);
+  if (e.tokensIn !== undefined)
+    facts.push(["Tokens", `${e.tokensIn} in · ${e.tokensOut ?? 0} out`]);
+  if (e.ms !== undefined) facts.push(["Took", seconds(e.ms)]);
   return (
     <li className={`trace trace-${tone}`} data-kind={e.kind}>
-      <div className="trace-head">
-        <span className="trace-badge">{badge}</span>
-        <span className="trace-title">{title}</span>
-        <time className="trace-time">{time(e.at)}</time>
-      </div>
-      {e.reason && <p className="trace-reason">{e.reason}</p>}
-      {e.input && <pre className="trace-code">{e.input}</pre>}
-      {e.output && <pre className="trace-code trace-output">{e.output}</pre>}
-      {e.text && <p className="trace-text">{e.text}</p>}
-      {meta.length > 0 && <p className="trace-meta">{meta.join(" · ")}</p>}
+      <details>
+        <summary className="trace-row">
+          <span className="trace-badge">{badge}</span>
+          <span className="trace-category">{category}</span>
+          <span className="trace-summary">{summary}</span>
+          <time className="trace-time">{time(e.at)}</time>
+        </summary>
+        <div className="trace-detail">
+          <dl className="trace-facts">
+            {facts.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {e.text && <p className="trace-text">{e.text}</p>}
+          {e.input && <pre className="trace-code">{e.input}</pre>}
+          {e.output && <pre className="trace-code trace-output">{e.output}</pre>}
+        </div>
+      </details>
     </li>
   );
 }
@@ -129,7 +193,7 @@ export default function AgentViewPage() {
         <p className="page-intro">
           What the agent is doing right now, and every decision Strands Box makes
           about it: each file, shell command, and network request is allowed or
-          denied by policy. Updates every few seconds.
+          denied by policy. Updates every few seconds; tap a row for details.
         </p>
 
         <dl className="trace-stats">
@@ -181,7 +245,13 @@ export default function AgentViewPage() {
             Nothing yet. Ask the agent something and watch it work.
           </p>
         ) : (
-          <ol className="trace-list" aria-live="polite">
+          <ol className="trace-list">
+            <li className="trace-columns" aria-hidden="true">
+              <span>Type</span>
+              <span>Kind</span>
+              <span>What</span>
+              <span>Time</span>
+            </li>
             {shown.map((e) => (
               <Row key={e.id} e={e} />
             ))}

@@ -1329,16 +1329,16 @@ main:focus {
 .trace-list {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: hidden;
 }
 .trace {
   --tone: var(--line-strong);
-  --tone-soft: var(--surface);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--tone);
-  border-radius: var(--radius-sm);
-  padding: 0.55rem 0.8rem;
+  --tone-soft: var(--surface-2);
+  border-top: 1px solid var(--line);
+  border-left: 3px solid var(--tone);
   min-width: 0;
 }
 .trace-permit { --tone: var(--good); --tone-soft: var(--good-soft); }
@@ -1347,15 +1347,41 @@ main:focus {
 .trace-tool { --tone: var(--warn); --tone-soft: var(--warn-soft); }
 .trace-tool-error { --tone: var(--danger); --tone-soft: var(--danger-soft); }
 .trace-run, .trace-box { --tone: var(--muted); --tone-soft: var(--surface-2); }
-.trace-head {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  min-width: 0;
+.trace-columns,
+.trace-row {
+  display: grid;
+  grid-template-columns: 5.2rem 8.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.3rem 0.75rem;
+  min-height: 2.1rem;
+}
+.trace-columns {
+  border-left: 3px solid transparent;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--surface-2);
+}
+.trace-row {
+  cursor: pointer;
+  list-style: none;
+}
+.trace-row::-webkit-details-marker {
+  display: none;
+}
+.trace-row:hover {
+  background: color-mix(in srgb, var(--tone-soft) 60%, transparent);
+}
+.trace-row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 .trace-badge {
-  flex: none;
-  font-size: 0.7rem;
+  justify-self: start;
+  font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1364,37 +1390,62 @@ main:focus {
   border-radius: 6px;
   padding: 0.05rem 0.45rem;
 }
-.trace-title {
-  flex: 1;
-  min-width: 0;
+.trace-category {
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trace-summary {
   font-family: var(--mono);
-  font-size: 0.82rem;
-  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .trace-time {
-  flex: none;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
 }
-.trace-reason {
-  margin-top: 0.3rem;
-  color: var(--danger);
-  font-size: 0.88rem;
+.trace-detail {
+  padding: 0.25rem 0.75rem 0.7rem calc(5.2rem + 1.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.trace-facts {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.82rem;
+}
+.trace-facts div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.trace-facts dt {
+  color: var(--muted);
+}
+.trace-facts dd {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
 }
 .trace-text {
-  margin-top: 0.3rem;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .trace-code {
-  margin: 0.35rem 0 0;
+  margin: 0;
   padding: 0.4rem 0.6rem;
   background: var(--surface-2);
   border-radius: 6px;
   font-family: var(--mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   max-height: 12rem;
@@ -1403,10 +1454,22 @@ main:focus {
 .trace-output {
   color: var(--muted);
 }
-.trace-meta {
-  margin-top: 0.25rem;
-  color: var(--muted);
-  font-size: 0.75rem;
+@media (max-width: 600px) {
+  .trace-columns,
+  .trace-row {
+    grid-template-columns: 4.6rem 6.8rem minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.3rem 0.5rem;
+  }
+  .trace-time {
+    display: none;
+  }
+  .trace-columns span:last-child {
+    display: none;
+  }
+  .trace-detail {
+    padding-left: 0.75rem;
+  }
 }
 @media (max-width: 520px) {
   .trace-stats {

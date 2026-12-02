@@ -1518,3 +1518,11 @@ main:focus {
     padding-left: 0.75rem;
   }
 }
+
+/* Audience messages: the message, then the agent's reply below it. */
+.item-row.stacked {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.6rem;
+}

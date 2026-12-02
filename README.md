@@ -69,7 +69,7 @@ You need Linux ARM64 with unprivileged user, mount, and process namespaces, the 
 ./demo.sh stop      # Ctrl-C each one and close tmux
 ```
 
-Open the host console at <http://127.0.0.1:3001/host>. The audience page is the Amplify site (or <http://127.0.0.1:3000>), the broadcast view is `/broadcast`, and the Agent view is `/agent`. Without `BACKSTAGE_SESSION`, the agent follows whichever session is live; `BACKSTAGE_SESSION=ID ./demo.sh start` pins one. `AUDIENCE_URL` overrides the site the QR code points at.
+Open the host console at <http://127.0.0.1:3001/host>, or from anywhere at `https://$USER-backstage-host.w.tunnels.lab.aws.dev/host`: `demo.sh` also starts a Midway tunnel to the host listener that only you can open (`TUNNEL=0` skips it). The audience page is the Amplify site (or <http://127.0.0.1:3000>), the broadcast view is `/broadcast`, and the Agent view is `/agent`. Without `BACKSTAGE_SESSION`, the agent follows whichever session is live; `BACKSTAGE_SESSION=ID ./demo.sh start` pins one. `AUDIENCE_URL` overrides the site the QR code points at.
 
 To run the parts by hand instead, from the repository root:
 

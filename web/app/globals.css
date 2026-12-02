@@ -1329,25 +1329,40 @@ main:focus {
     animation: none;
   }
 }
-.trace-filters {
-  margin: 1.25rem 0 0.75rem;
+.trace-toolbar {
+  margin: 1.5rem 0 0.4rem;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
 }
-.chip {
-  border: 1px solid var(--line);
-  background: var(--surface);
+.trace-toolbar-label {
   color: var(--muted);
-  border-radius: 999px;
-  padding: 0.3rem 0.85rem;
-  font-size: 0.85rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.trace-filters {
+  display: flex;
+  gap: 0.15rem;
+}
+.trace-filter {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.78rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
   cursor: pointer;
 }
-.chip[aria-pressed="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
+.trace-filter:hover {
   color: var(--text);
+}
+.trace-filter[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--surface-2);
+  font-weight: 600;
 }
 .trace-empty {
   color: var(--muted);
@@ -1377,7 +1392,7 @@ main:focus {
 .trace-columns,
 .trace-row {
   display: grid;
-  grid-template-columns: 5.2rem 8.5rem minmax(0, 1fr) auto;
+  grid-template-columns: 5.6rem 12.5rem minmax(0, 1fr);
   align-items: center;
   gap: 0.75rem;
   padding: 0.3rem 0.75rem;
@@ -1407,7 +1422,7 @@ main:focus {
   outline-offset: -2px;
 }
 .trace-badge {
-  justify-self: start;
+  flex: none;
   font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -1417,7 +1432,14 @@ main:focus {
   border-radius: 6px;
   padding: 0.05rem 0.45rem;
 }
+.trace-event {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
 .trace-category {
+  min-width: 0;
   font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;
@@ -1438,7 +1460,7 @@ main:focus {
   font-variant-numeric: tabular-nums;
 }
 .trace-detail {
-  padding: 0.25rem 0.75rem 0.7rem calc(5.2rem + 1.5rem);
+  padding: 0.25rem 0.75rem 0.7rem calc(5.6rem + 1.5rem);
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -1484,13 +1506,11 @@ main:focus {
 @media (max-width: 600px) {
   .trace-columns,
   .trace-row {
-    grid-template-columns: 4.6rem 6.8rem minmax(0, 1fr);
+    grid-template-columns: 4.3rem minmax(0, 1fr);
     gap: 0.5rem;
     padding: 0.3rem 0.5rem;
   }
-  .trace-time {
-    display: none;
-  }
+  .trace-summary,
   .trace-columns span:last-child {
     display: none;
   }

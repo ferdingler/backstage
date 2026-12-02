@@ -111,7 +111,12 @@ function describe(e: TraceEvent): {
         summary: `${(e.tokensIn ?? 0) + (e.tokensOut ?? 0)} tokens`,
       };
     default:
-      return { badge: "Box", tone: "box", category: "Box", summary: e.message ?? "" };
+      return {
+        badge: "Box",
+        tone: "box",
+        category: (e.message ?? "").replace(/^Box (\w)/, (_, c: string) => c.toUpperCase()),
+        summary: "",
+      };
   }
 }
 
@@ -132,10 +137,12 @@ function Row({ e }: { e: TraceEvent }) {
     <li className={`trace trace-${tone}`} data-kind={e.kind}>
       <details>
         <summary className="trace-row">
-          <span className="trace-badge">{badge}</span>
-          <span className="trace-category">{category}</span>
-          <span className="trace-summary">{summary}</span>
           <time className="trace-time">{time(e.at)}</time>
+          <span className="trace-event">
+            <span className="trace-badge">{badge}</span>
+            <span className="trace-category">{category}</span>
+          </span>
+          <span className="trace-summary">{summary}</span>
         </summary>
         <div className="trace-detail">
           <dl className="trace-facts">
@@ -208,25 +215,28 @@ export default function AgentViewPage() {
           denied by policy. Updates every few seconds; tap a row for details.
         </p>
 
-        <div className="trace-filters" role="group" aria-label="Show">
-          {(
-            [
-              ["all", "Everything"],
-              ["denied", "Denied only"],
-              ["agent", "Agent"],
-              ["box", "Box decisions"],
-            ] as [Filter, string][]
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className="chip"
-              aria-pressed={filter === value}
-              onClick={() => setFilter(value)}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="trace-toolbar">
+          <span className="trace-toolbar-label">Live trace</span>
+          <div className="trace-filters" role="group" aria-label="Show">
+            {(
+              [
+                ["all", "All"],
+                ["denied", "Denied"],
+                ["agent", "Agent"],
+                ["box", "Box"],
+              ] as [Filter, string][]
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className="trace-filter"
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {!data ? (
@@ -240,10 +250,9 @@ export default function AgentViewPage() {
         ) : (
           <ol className="trace-list">
             <li className="trace-columns" aria-hidden="true">
-              <span>Type</span>
-              <span>Kind</span>
-              <span>What</span>
               <span>Time</span>
+              <span>Event</span>
+              <span>What</span>
             </li>
             {shown.map((e) => (
               <Row key={e.id} e={e} />

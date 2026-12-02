@@ -50,6 +50,24 @@ when {
   (context.input has ip4 && context.input.ip4 like "169.254.*")
 };
 
+// The network is the model and the agent API, nothing else. Box already denies
+// unrouted hosts by default; this says so explicitly, for curl, python3, and the agent.
+@id("network_only_model_and_api")
+@description("Backstage may only reach its model and the Backstage agent API.")
+forbid (principal, action == Box::Action::"net:connect", resource)
+unless {
+  context.input.host == "bedrock-runtime.us-west-2.amazonaws.com" ||
+  context.input.host == "host.box.internal"
+};
+
+@id("http_only_model_and_api")
+@description("Backstage may only reach its model and the Backstage agent API.")
+forbid (principal, action == Box::Action::"http:request", resource)
+unless {
+  context.input.host == "bedrock-runtime.us-west-2.amazonaws.com" ||
+  context.input.host == "host.box.internal"
+};
+
 // One model, streaming only. The SDK URL-encodes the model ID's colon.
 @id("bedrock_one_model")
 @description("Backstage may only stream from its one configured model.")

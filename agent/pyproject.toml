@@ -1,10 +1,11 @@
 [project]
 name = "backstage-agent"
 version = "0.1.0"
-description = "One bounded Strands worker for the Backstage presentation"
+description = "One bounded Strands harness worker for the Backstage presentation"
 requires-python = ">=3.12"
 dependencies = [
-  "strands-agents[otel]>=1.63,<2",
+  "strands-agents[otel]>=1.69,<2",
+  "strands-harness==0.6.0",
   "httpx>=0.28,<1",
 ]
 
@@ -12,4 +13,4 @@ dependencies = [
 package = false
 
 [project.optional-dependencies]
-openai = ["strands-agents[openai]>=1.63,<2"]
+openai = ["strands-agents[openai]>=1.69,<2"]

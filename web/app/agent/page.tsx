@@ -51,7 +51,7 @@ const actions: Record<string, string> = {
   "mcp:call": "MCP call",
 };
 const tools: Record<string, string> = {
-  run_command: "Shell command",
+  shell: "Shell command",
   write_scratch: "File write",
   read_notes: "Read notes",
   finish_answers: "Answer",
@@ -99,7 +99,7 @@ function describe(e: TraceEvent): {
         tone: e.status === "error" ? "tool-error" : "tool",
         category: tools[e.name ?? ""] ?? e.name ?? "Tool",
         summary:
-          e.name === "run_command" || e.name === "write_scratch"
+          e.name === "shell" || e.name === "write_scratch"
             ? firstLine(e.input)
             : firstLine(e.output) || (e.name ?? ""),
       };

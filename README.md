@@ -170,6 +170,6 @@ Every program Strands Shell implements (`shell:exec`) may start, except three. `
 - *Web restart:* nothing is lost, and the agent reconnects on its own.
 - *Backup:* the table has point-in-time recovery. Restore to a new table and set `BACKSTAGE_TABLE`.
 
-**Pinned versions.** Box CLI 0.3.0, CPython 3.14.7, Strands SDK 1.63.0, model `us.anthropic.claude-sonnet-4-5-20250929-v1:0` in `us-west-2`, Next.js 16.4.4. See the [Box Strands SDK tutorial](https://github.com/strands-agents/box/blob/5ba7010488dc28c64b7f18dd4c5328cc8b02dafa/docs/user/tutorials/strands-sdk-agent.md).
+**Pinned versions.** Box CLI 0.3.0, CPython 3.14.7, Strands SDK 1.69.0, Strands harness 0.6.0, model `us.anthropic.claude-sonnet-4-5-20250929-v1:0` in `us-west-2`, Next.js 16.4.4. See the [Box Strands SDK tutorial](https://github.com/strands-agents/box/blob/5ba7010488dc28c64b7f18dd4c5328cc8b02dafa/docs/user/tutorials/strands-sdk-agent.md).
 
 Implementation handoffs and rehearsal results are recorded on issues [#1–#13](https://github.com/ferdingler/backstage/issues/13). There's no test suite by design; this is a throwaway demo.

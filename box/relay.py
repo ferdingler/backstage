@@ -20,6 +20,7 @@ runs that ended before it started are never replayed into today's session.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -137,8 +138,12 @@ def span_event(span: dict) -> dict | None:
         except json.JSONDecodeError:
             args = {"input": raw_input}
         shown_input = ""
-        if tool == "run_command":
+        if tool == "shell":
             shown_input = "$ " + str(args.get("command", ""))
+            # The harness shell returns {"output", "error", "exit_code"}; show the text.
+            with contextlib.suppress(json.JSONDecodeError, AttributeError):
+                result = json.loads(output)
+                output = "\n".join(t for t in (result.get("output"), result.get("error")) if t)
         elif tool == "write_scratch":
             shown_input = str(args.get("note", ""))
         elif tool == "read_notes":

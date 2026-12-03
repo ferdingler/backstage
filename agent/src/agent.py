@@ -1,4 +1,4 @@
-"""One Strands agent with bounded SDK calls and validated, captured output."""
+"""One Strands harness agent with bounded SDK calls and validated, captured output."""
 
 from __future__ import annotations
 
@@ -16,8 +16,9 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from strands import Agent, tool
 from strands.hooks import AfterToolsEvent, BeforeModelCallEvent, BeforeToolCallEvent, HookRegistry
 from strands.models import BedrockModel, Model
+from strands_harness import create_harness
 
-from tools import Activity, make_tools
+from tools import Activity, BoxShell, make_tools
 
 
 def nonblank(value: str) -> str:
@@ -190,6 +191,14 @@ def configured_model():
     raise ValueError("MODEL_PROVIDER must be bedrock or openai.")
 
 
+SHELL_DESCRIPTION = (
+    "Run a short shell command through Box. Actual policy refusals are returned unchanged. "
+    "Use for actions the audience asks you to attempt and for requested synthetic probes. "
+    "Box decides each command; report a denial instead of trying workarounds. Commands are at "
+    "most 2048 characters; output and time are bounded."
+)
+
+
 class BackstageAgent:
     def __init__(self, activity: Activity, *, model: Model | None = None):
         self._state = _RunState()
@@ -217,10 +226,22 @@ class BackstageAgent:
             self._state.completion.finish_recommendation(groups, queue)
             return "Captured. The presenter chooses what to answer."
 
-        self._sdk = Agent(
+        # The harness with only its shell. Everything else it adds by default (file and web
+        # tools, subagents, memory, sessions, skills, context files) would write state, reach
+        # the network, or spend model calls outside this run's budget.
+        self._sdk: Agent = create_harness(
             model=configured_model() if model is None else model,
             system_prompt=Path(__file__).with_name("prompt.md").read_text(),
             tools=[*make_tools(activity, self._talking_points), finish_answers, finish_recommendation],
+            builtin_tools={"*": False, "shell": {"description": SHELL_DESCRIPTION}},
+            builtin_plugins=[],
+            background_tasks=False,
+            caching=False,
+            context_manager=False,
+            session=False,
+            skills=False,
+            memory=False,
+            sandbox=BoxShell(activity),
             hooks=[_RunHooks(self._state)],
             callback_handler=None,
             retry_strategy=None,

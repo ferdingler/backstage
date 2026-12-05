@@ -417,3 +417,22 @@ export function AgentReply({ question }: { question: Question }) {
     </div>
   );
 }
+
+export const TITLE_MAX = 120;
+export const TALKING_POINTS_MAX = 50_000;
+
+/** Opens and closes a native modal dialog in step with `open`. */
+export function useModal(open: boolean, onOpen?: () => void) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const opened = useRef(onOpen);
+  opened.current = onOpen;
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      opened.current?.();
+      dialog.showModal();
+    } else if (!open && dialog.open) dialog.close();
+  }, [open]);
+  return ref;
+}

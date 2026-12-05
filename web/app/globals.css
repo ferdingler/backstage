@@ -721,6 +721,68 @@ svg {
   font-size: 0.95rem;
   font-weight: 600;
 }
+.back-link {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.back-link:hover {
+  color: var(--text);
+}
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.sessions-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.sessions-table th,
+.sessions-table td {
+  padding: 0.8rem 1.2rem;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+}
+.sessions-table thead th {
+  border-top: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.sessions-table tbody th {
+  width: 100%;
+  min-width: 10rem;
+  white-space: normal;
+  overflow-wrap: break-word;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .sessions-table th,
+  .sessions-table td {
+    padding: 0.7rem 0.8rem;
+  }
+  .sessions-table tbody th {
+    min-width: 0;
+  }
+  .sessions-table th:nth-child(4),
+  .sessions-table td:nth-child(4) {
+    display: none;
+  }
+}
+.sessions-table .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sessions-table td .tag {
+  font-size: 0.85rem;
+  padding: 0.2rem 0.7rem;
+}
 .session-bar {
   display: flex;
   align-items: center;

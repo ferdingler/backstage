@@ -5,6 +5,7 @@
     "/broadcast": ["public", "host"],
     "/favicon.ico": ["public", "host"],
     "/host": ["host"],
+    "/host/session": ["host"],
     "/agent": ["public", "host"]
   },
   "api": {

@@ -756,62 +756,6 @@ svg {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-bottom: 2rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.stat {
-  padding: 0.9rem 1.2rem;
-  border-left: 1px solid var(--line);
-}
-.stat:first-child {
-  border-left: 0;
-}
-.stat dt {
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-.stat dd {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1.6rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.3;
-}
-.stat .stat-text {
-  font-size: 1.15rem;
-  letter-spacing: 0;
-  line-height: 1.3;
-}
-.stat dd[data-stat="agent"] {
-  align-items: baseline;
-}
-.stat dd[data-stat="agent"] .status-dot {
-  flex-shrink: 0;
-  transform: translateY(-0.1rem);
-}
-.stat .stat-of {
-  color: var(--muted);
-  font-size: 1rem;
-  font-weight: 500;
-  letter-spacing: 0;
-}
-.stat dd.stat-sub {
-  display: block;
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  line-height: 1.4;
-}
 .status-dot {
   width: 0.65rem;
   height: 0.65rem;
@@ -1200,15 +1144,6 @@ svg {
   .host-side {
     position: static;
     grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  }
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .stat:nth-child(3) {
-    border-left: 0;
-  }
-  .stat:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
   }
 }
 @media (max-width: 600px) {

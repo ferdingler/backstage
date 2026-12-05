@@ -11,7 +11,6 @@ import {
   Notice,
   Question,
   QuestionStatus,
-  isAgentHealthy,
   plural,
   request,
   timeLabel,
@@ -225,18 +224,6 @@ function TalkingPoints({
       </div>
     </form>
   );
-}
-
-function agentLabel(status: string) {
-  const labels: Record<string, string> = {
-    idle: "Ready",
-    processing: "Working",
-    paused: "Paused",
-    retrying: "Retrying",
-    "over-budget": "Out of budget",
-    elsewhere: "On another session",
-  };
-  return labels[status] || "Offline";
 }
 
 function JoinCard({ url }: { url: string }) {
@@ -593,13 +580,8 @@ export default function HostPage() {
   const visibleQuestions = showAnswered
     ? questions
     : questions.filter((q) => !q.speakerAnswered);
-  const answered = questions.filter((q) => q.speakerAnswered).length;
   const selected = questions.find(
     (q) => q.id === data?.event.selectedQuestionId && !q.hidden,
-  );
-  const agentStatus = data?.agent.status || "disconnected";
-  const agentSession = data?.sessions.find(
-    (item) => item.id === data.worker.sessionId,
   );
   const live = !!data?.session.live;
   const recommendation = data?.recommendation;
@@ -798,54 +780,6 @@ export default function HostPage() {
           )
         ) : (
           <>
-            <dl className="stats" aria-label="Session summary">
-              <div className="stat">
-                <dt>Questions</dt>
-                <dd data-stat="questions">{questions.length}</dd>
-              </div>
-              <div className="stat">
-                <dt>Answered</dt>
-                <dd data-stat="answered">{answered}</dd>
-              </div>
-              <div className="stat">
-                <dt>Agent</dt>
-                <dd data-stat="agent" data-agent-status={agentStatus}>
-                  <span
-                    className={`status-dot ${isAgentHealthy(agentStatus) ? "good" : "off"}`}
-                    aria-hidden="true"
-                  />
-                  <span className="stat-text">
-                    {agentLabel(agentStatus)}
-                  </span>
-                </dd>
-                <dd className="stat-sub">
-                  {data.worker.lastSeenAt
-                    ? `Seen ${timeLabel(data.worker.lastSeenAt)}`
-                    : "Never seen"}
-                  {agentStatus === "elsewhere" &&
-                    agentSession &&
-                    ` · on “${agentSession.title}”`}
-                </dd>
-              </div>
-              <div className="stat">
-                <dt>Model calls</dt>
-                <dd data-stat="model-calls">
-                  {data.budget.used}
-                  <span className="stat-of"> / {data.budget.limit}</span>
-                </dd>
-                <dd className="stat-sub">
-                  {[
-                    data.budget.reserved > 0 &&
-                      `${data.budget.reserved} in use`,
-                    data.budget.closingReserve > 0 &&
-                      `${data.budget.closingReserve} held for recommendations`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ") || "\u00a0"}
-                </dd>
-              </div>
-            </dl>
-
             <div className="host-grid">
               <section className="host-main" aria-label="Questions">
                 <div className="section-head">

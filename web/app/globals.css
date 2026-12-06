@@ -455,6 +455,24 @@ svg {
   resize: vertical;
   min-height: 10rem;
 }
+.system-prompt {
+  max-height: 22rem;
+  overflow: auto;
+  margin: 0.4rem 0 0.5rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.input.notes[readonly] {
+  color: var(--muted);
+  cursor: not-allowed;
+}
 .input.notes.tall {
   min-height: 26rem;
   margin-top: 0.5rem;

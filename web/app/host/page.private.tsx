@@ -7,7 +7,6 @@ import {
   HostState,
   Icon,
   Notice,
-  TALKING_POINTS_MAX,
   TITLE_MAX,
   request,
   useLiveState,
@@ -27,18 +26,16 @@ function NewSessionDialog({
   open: boolean;
   busy: boolean;
   close: () => void;
-  create: (title: string, talkingPoints: string) => void;
+  create: (title: string) => void;
 }) {
   const [title, setTitle] = useState("");
-  const [points, setPoints] = useState("");
   const ref = useModal(open, () => {
     setTitle("");
-    setPoints("");
   });
   return (
     <dialog
       ref={ref}
-      className="dialog wide"
+      className="dialog"
       aria-labelledby="new-session-title"
       onCancel={(event) => {
         event.preventDefault();
@@ -49,14 +46,15 @@ function NewSessionDialog({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (title.trim()) create(title.trim(), points);
+          if (title.trim()) create(title.trim());
         }}
       >
         <h2 id="new-session-title" className="dialog-title">
           New session
         </h2>
         <p className="dialog-text">
-          Starts paused. Go live when you are ready for questions.
+          Starts paused. Add talking points on its Agent prompt tab, then go
+          live when you are ready for questions.
         </p>
         <label className="label" htmlFor="new-session-name">
           Title
@@ -70,18 +68,6 @@ function NewSessionDialog({
           autoComplete="off"
           autoFocus
           required
-          disabled={busy}
-        />
-        <label className="label spaced" htmlFor="new-session-points">
-          Talking points <span className="optional">(optional)</span>
-        </label>
-        <textarea
-          id="new-session-points"
-          className="input notes"
-          rows={8}
-          value={points}
-          onChange={(event) => setPoints(event.target.value)}
-          maxLength={TALKING_POINTS_MAX}
           disabled={busy}
         />
         <div className="dialog-actions">
@@ -187,14 +173,14 @@ export default function HostHome() {
     if (old) location.replace(sessionUrl(old));
   }, []);
 
-  async function create(title: string, talkingPoints: string) {
+  async function create(title: string) {
     setBusy(true);
     setMessage("");
     try {
       const result = await request<{ sessionId: string }>("/api/host/control", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "create-session", title, talkingPoints }),
+        body: JSON.stringify({ action: "create-session", title }),
       });
       location.assign(sessionUrl(result.sessionId));
     } catch (error) {

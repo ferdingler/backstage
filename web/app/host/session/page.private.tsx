@@ -32,11 +32,13 @@ type Tab = "votes" | "recommended" | "talking";
 
 function TalkingPoints({
   session,
+  live,
   busy,
   save,
   onDirtyChange,
 }: {
   session: HostState["session"];
+  live: boolean;
   busy: boolean;
   save: (title: string, talkingPoints: string) => Promise<boolean>;
   onDirtyChange: (dirty: boolean) => void;
@@ -89,11 +91,28 @@ function TalkingPoints({
         autoComplete="off"
         required
       />
+      <h3 className="label spaced" id="system-prompt-label">
+        System prompt
+      </h3>
+      <p className="hint" id="system-prompt-hint">
+        The agent’s fixed instructions, from agent/src/prompt.md. Your talking
+        points are added after them under TALKING POINTS.
+      </p>
+      <pre
+        className="system-prompt"
+        aria-labelledby="system-prompt-label"
+        aria-describedby="system-prompt-hint"
+        tabIndex={0}
+      >
+        {session.systemPrompt || "The agent’s prompt file couldn’t be read."}
+      </pre>
       <label className="label spaced" htmlFor="talking-points">
         Talking points
       </label>
       <p className="hint" id="talking-points-hint">
-        The agent answers audience questions from these notes only.
+        {live
+          ? "Pause the session to edit the talking points. The agent answers audience questions from these notes only."
+          : "Part of the agent’s system prompt. The agent answers audience questions from these notes only."}
       </p>
       <textarea
         id="talking-points"
@@ -101,8 +120,9 @@ function TalkingPoints({
         value={points}
         onChange={(event) => setPoints(event.target.value)}
         maxLength={TALKING_POINTS_MAX}
+        readOnly={live}
         aria-describedby="talking-points-hint talking-points-count"
-        placeholder="Key points, facts, and links the agent may use…"
+        placeholder={live ? "" : "Key points, facts, and links the agent may use…"}
       />
       <div className="panel-bar">
         <span id="talking-points-count" className="hint" aria-live="off">
@@ -631,7 +651,7 @@ export default function HostPage() {
                       [
                         ["votes", "By votes", visibleQuestions.length],
                         ["recommended", "Recommended", queue.length],
-                        ["talking", "Talking points", null],
+                        ["talking", "Agent prompt", null],
                       ] as const
                     ).map(([value, label, count]) => (
                       <button
@@ -807,6 +827,7 @@ export default function HostPage() {
                 >
                   <TalkingPoints
                     session={data.session}
+                    live={live}
                     busy={pending === "update-session"}
                     onDirtyChange={setDirty}
                     save={async (title, talkingPoints) =>

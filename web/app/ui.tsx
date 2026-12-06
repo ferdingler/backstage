@@ -44,7 +44,7 @@ export type PublicState = {
   recommendation: null;
 };
 export type HostState = {
-  session: SessionInfo & { talkingPoints: string };
+  session: SessionInfo & { talkingPoints: string; systemPrompt: string };
   sessions: (SessionInfo & { questionCount: number; generation: string })[];
   event: EventState;
   questions: Question[];

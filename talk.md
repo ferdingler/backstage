@@ -44,7 +44,7 @@ tools deliberately use Strands Shell so we can inspect their policy decisions.
 
 ## Grant enough to do the job
 
-The agent can read the session's talking points through a tool, read the files in its
+The agent gets the session's talking points in its system prompt, can read the files in its
 scratch directory, call its configured Bedrock model, and use a restricted agent API.
 Its direct filesystem grants cover its Python runtime, source, and temporary
 files. The web database, real credential stores, and Box private state are

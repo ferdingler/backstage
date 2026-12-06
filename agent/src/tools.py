@@ -1,4 +1,4 @@
-"""Session notes plus the sandbox behind the harness shell; Box's zsh mediates each command and file access."""
+"""The sandbox behind the harness shell; Box's zsh mediates each command and file access."""
 
 from __future__ import annotations
 
@@ -7,12 +7,10 @@ import os
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from typing import Any
 
-from strands import tool
 from strands.sandbox import ExecutionResult, StreamChunk
 from strands.sandbox.not_a_sandbox_local_environment import NotASandboxLocalEnvironment
 
 Activity = Callable[[str], Awaitable[None]]
-Notes = Callable[[], str]
 MAX_OUTPUT = 16_384
 
 
@@ -84,17 +82,3 @@ class BoxShell(NotASandboxLocalEnvironment):
 
     async def list_files(self, path: str, **_: Any) -> list:
         raise PermissionError("Backstage lists files only through the shell.")
-
-
-def make_tools(activity: Activity, notes: Notes):
-    @tool
-    async def read_notes() -> dict:
-        """Read the session's talking points, written by the host. Use them before answering or recommending."""
-        text = notes().strip()
-        await activity("notes-read")
-        return {
-            "status": "success",
-            "content": [{"text": text or "The host has not written talking points for this session."}],
-        }
-
-    return [read_notes]

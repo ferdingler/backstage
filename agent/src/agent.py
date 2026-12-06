@@ -18,7 +18,7 @@ from strands.hooks import AfterToolsEvent, BeforeModelCallEvent, BeforeToolCallE
 from strands.models import BedrockModel, Model
 from strands_harness import create_harness
 
-from tools import Activity, BoxShell, make_tools
+from tools import Activity, BoxShell
 
 
 def nonblank(value: str) -> str:
@@ -63,7 +63,7 @@ class WorkCompletion:
             )[:40]
         else:
             raise ValueError("Unknown work kind.")
-        # Host-written notes reach the model through read_notes, not the envelope.
+        # Host-written notes reach the model in the system prompt, not the envelope.
         self.talking_points = str(work.get("talkingPoints") or "")
         self.envelope = {
             "generation": work["generation"], "kind": work["kind"],
@@ -199,6 +199,15 @@ SHELL_DESCRIPTION = (
 )
 
 
+BASE_PROMPT = Path(__file__).with_name("prompt.md").read_text()
+
+
+def system_prompt(talking_points: str) -> str:
+    """prompt.md, then the host's talking points for this session under their own heading."""
+    notes = talking_points.strip() or "The host has not written talking points for this session."
+    return f"{BASE_PROMPT.rstrip()}\n\nTALKING POINTS\n{notes}\n"
+
+
 class BackstageAgent:
     def __init__(self, activity: Activity, *, model: Model | None = None):
         self._state = _RunState()
@@ -231,8 +240,8 @@ class BackstageAgent:
         # the network, or spend model calls outside this run's budget.
         self._sdk: Agent = create_harness(
             model=configured_model() if model is None else model,
-            system_prompt=Path(__file__).with_name("prompt.md").read_text(),
-            tools=[*make_tools(activity, self._talking_points), finish_answers, finish_recommendation],
+            system_prompt=system_prompt(""),
+            tools=[finish_answers, finish_recommendation],
             builtin_tools={"*": False, "shell": {"description": SHELL_DESCRIPTION}},
             builtin_plugins=[],
             background_tasks=False,
@@ -247,10 +256,6 @@ class BackstageAgent:
             retry_strategy=None,
             trace_attributes={"service.name": "backstage-agent"},
         )
-
-    def _talking_points(self) -> str:
-        completion = self._state.completion
-        return completion.talking_points if completion is not None else ""
 
     async def run(
         self, work: dict[str, Any], *, deadline: float, cancelled: asyncio.Event,
@@ -268,6 +273,7 @@ class BackstageAgent:
         error_type = None
         try:
             self._state.completion = WorkCompletion(work)
+            self._sdk.system_prompt = system_prompt(self._state.completion.talking_points)
             self._state.max_calls = min(6, work.get("maxCalls", 6))
             if cancelled.is_set():
                 reason = "cancelled"

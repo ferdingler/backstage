@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import {
   config,
   board,
@@ -142,18 +144,30 @@ async function list() {
     generation: s.generation,
   }));
 }
+/** The agent's base system prompt, as it is on disk now. The talking points follow it. */
+async function systemPrompt() {
+  try {
+    return await readFile(
+      path.join(process.cwd(), "..", "agent", "src", "prompt.md"),
+      "utf8",
+    );
+  } catch {
+    return "";
+  }
+}
 /** Everything the host dashboard shows for session `s`. */
 export async function hostView(s: SessionRow) {
-  const [view, w, all, notes, events] = await Promise.all([
+  const [view, w, all, notes, events, prompt] = await Promise.all([
     snapshot(s),
     work.worker(),
     list(),
     talkingPointsOf(s),
     recentActivity(s.generation),
+    systemPrompt(),
   ]);
   return {
     ...view,
-    session: { ...info(s), talkingPoints: notes },
+    session: { ...info(s), talkingPoints: notes, systemPrompt: prompt },
     sessions: all,
     revision: s.revision,
     budget: work.budget(s),
@@ -252,8 +266,16 @@ export function update(
       const value = title(input.title);
       await updateSession(s, () => ({ title: value }));
     }
-    if (input.talkingPoints !== undefined)
-      await saveTalkingPoints(s.id, talkingPoints(input.talkingPoints));
+    if (input.talkingPoints !== undefined) {
+      const value = talkingPoints(input.talkingPoints);
+      // The agent reads the talking points as part of its system prompt, so
+      // they only change while the session is paused.
+      if (value !== (await talkingPointsOf(s))) {
+        if ((await sessionById(s.id))?.live)
+          fail(409, "SESSION_LIVE", "Pause the session to edit its talking points.");
+        await saveTalkingPoints(s.id, value);
+      }
+    }
     activity(s.generation, "session", "Session details updated.");
   });
 }

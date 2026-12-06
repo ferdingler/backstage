@@ -98,7 +98,7 @@ How it gets there: Box records its policy decisions, and the agent's Strands Ope
 
 [talk.md](talk.md) is the script: invite questions at the start, check in on the agent midway, and hold the closing Q&A at the end.
 
-1. In **Host**, create a session, paste your talking points, and save.
+1. In **Host**, create a session, open it, paste your talking points on its **Agent prompt** tab (under the agent's fixed system prompt), and save. Talking points can only change while the session is paused.
 2. Press **Go live** and show the QR code. Only one session is live at a time.
 3. Let the questions, and the hijack attempts, roll in. **Accept questions** pauses intake; **Agent** pauses the agent.
 4. For the closing Q&A, open **Recommended** and press **Recommend order** (or **Refresh** if an order already exists). Compare it with the plain vote ranking.

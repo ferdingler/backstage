@@ -31,6 +31,10 @@ export const POST = route({ origin: "host" }, ({ body }) =>
       case "reset":
         fields(body, ["generation", "action", "confirmation"]);
         return { ok: true, ...(await session.reset(s, body.confirmation)) };
+      case "delete-session":
+        fields(body, ["generation", "action", "confirmation"]);
+        await session.remove(s, body.confirmation);
+        break;
       case "intake":
         fields(body, ["generation", "action", "value"]);
         await session.setIntakePaused(s, boolean(body.value));

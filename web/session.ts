@@ -139,6 +139,7 @@ async function list() {
     live: !!s.live,
     createdAt: s.created_at,
     questionCount: s.question_count,
+    generation: s.generation,
   }));
 }
 /** Everything the host dashboard shows for session `s`. */
@@ -313,6 +314,29 @@ export function reset(s: SessionRow, confirmation: unknown) {
     const old = keys.generation(s.generation);
     store.afterCommit(() => purge(old));
     return { generation };
+  });
+}
+/** Permanently deletes paused session `s`: its row, talking points, and generation items. */
+export function remove(s: SessionRow, confirmation: unknown) {
+  if (confirmation !== "DELETE")
+    fail(400, "CONFIRMATION_REQUIRED", "Type DELETE to delete this session.");
+  return transaction(async () => {
+    const current = await sessionById(s.id);
+    if (!current) fail(404, "SESSION_NOT_FOUND", "That session no longer exists.");
+    if (current.live)
+      fail(409, "SESSION_LIVE", "Pause this session before deleting it.");
+    // A lease on this session's work can no longer be completed.
+    const lease = await store.get(...keys.lease);
+    if (lease?.generation === current.generation)
+      await store.update(...keys.lease, () => ({
+        work_id: null,
+        generation: null,
+        expires: 0,
+      }));
+    await store.remove(...keys.session(current.id));
+    await store.remove(...keys.notes(current.id));
+    const old = keys.generation(current.generation);
+    store.afterCommit(() => purge(old));
   });
 }
 export function setIntakePaused(s: SessionRow, value: boolean) {

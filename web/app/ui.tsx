@@ -45,7 +45,7 @@ export type PublicState = {
 };
 export type HostState = {
   session: SessionInfo & { talkingPoints: string };
-  sessions: (SessionInfo & { questionCount: number })[];
+  sessions: (SessionInfo & { questionCount: number; generation: string })[];
   event: EventState;
   questions: Question[];
   agent: { status: string; lastSeenAt: number | null };

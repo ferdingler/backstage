@@ -433,7 +433,7 @@ export default function HostPage() {
   const [resetOpen, setResetOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("votes");
   const [showAnswered, setShowAnswered] = useState(false);
-  const [showReplies, setShowReplies] = useState(false);
+  const [showReplies, setShowReplies] = useState(true);
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({
     votes: null,
     recommended: null,

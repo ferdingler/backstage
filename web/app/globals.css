@@ -339,22 +339,15 @@ svg {
   color: var(--danger);
 }
 
-/* ---------- Segmented & tabs ---------- */
-.segmented,
-.tabs {
+/* ---------- Segmented ---------- */
+.segmented {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
   border-radius: 999px;
   background: var(--surface-2);
 }
-.tabs {
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.segmented button,
-.tabs button {
+.segmented button {
   white-space: nowrap;
   flex-shrink: 0;
   display: inline-flex;
@@ -366,19 +359,13 @@ svg {
   font-weight: 600;
   font-size: 0.9rem;
 }
-.segmented button:hover,
-.tabs button:hover {
+.segmented button:hover {
   color: var(--text);
 }
-.segmented button[aria-pressed="true"],
-.tabs button[aria-selected="true"] {
+.segmented button[aria-pressed="true"] {
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow), 0 0 0 1px var(--line);
-}
-.tabs button[aria-selected="true"] .count {
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 
 /* ---------- Forms ---------- */
@@ -901,38 +888,6 @@ svg {
   gap: 0.5rem;
   margin-top: 0.85rem;
 }
-.groups {
-  margin-top: 2rem;
-}
-.group {
-  padding: 0.9rem 1.1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  margin-bottom: 0.75rem;
-}
-.group-title {
-  font-size: 1rem;
-  font-weight: 650;
-  margin-bottom: 0.4rem;
-}
-.group-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.4rem 0;
-  border-top: 1px solid var(--line);
-  font-size: 0.95rem;
-}
-.group-list li:first-child {
-  border-top: 0;
-}
-.group-votes {
-  flex-shrink: 0;
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
-}
 
 .card {
   padding: 1.1rem;
@@ -1110,6 +1065,16 @@ svg {
 .dialog::backdrop {
   background: rgb(0 0 0 / 0.5);
 }
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+.dialog-head .dialog-title {
+  margin: 0;
+}
 .dialog-title {
   font-size: 1.3rem;
   font-weight: 700;
@@ -1227,12 +1192,6 @@ svg {
   }
 }
 @media (max-width: 600px) {
-  .tabs {
-    width: 100%;
-  }
-  .tabs button {
-    padding: 0.3rem 0.75rem;
-  }
   .session-actions,
   .select {
     width: 100%;
@@ -1272,7 +1231,6 @@ svg {
   .switch[aria-checked="true"],
   .vote[aria-pressed="true"],
   .segmented button[aria-pressed="true"],
-  .tabs button[aria-selected="true"],
   .theme-switcher button[aria-pressed="true"] {
     outline: 2px solid CanvasText;
   }

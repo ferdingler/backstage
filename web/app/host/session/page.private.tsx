@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import {
   AgentReply,
@@ -27,8 +27,6 @@ type Control = {
   value?: boolean;
   confirmation?: string;
 };
-
-type Tab = "votes" | "recommended" | "talking";
 
 function TalkingPoints({
   session,
@@ -183,6 +181,40 @@ function JoinCard({ url }: { url: string }) {
         {url}
       </a>
     </section>
+  );
+}
+
+function AgentPromptDialog({
+  open,
+  close,
+  children,
+}: {
+  open: boolean;
+  close: () => void;
+  children: React.ReactNode;
+}) {
+  const ref = useModal(open);
+  return (
+    <dialog
+      ref={ref}
+      className="dialog wide"
+      aria-labelledby="agent-prompt-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+      onClose={() => open && close()}
+    >
+      <div className="dialog-head">
+        <h2 id="agent-prompt-title" className="dialog-title">
+          Agent prompt
+        </h2>
+        <button type="button" className="button small" onClick={close}>
+          Close
+        </button>
+      </div>
+      {open && children}
+    </dialog>
   );
 }
 
@@ -451,14 +483,9 @@ export default function HostPage() {
   useAutoClear(message, setMessage);
   const [pending, setPending] = useState("");
   const [resetOpen, setResetOpen] = useState(false);
-  const [tab, setTab] = useState<Tab>("votes");
+  const [promptOpen, setPromptOpen] = useState(false);
   const [showAnswered, setShowAnswered] = useState(false);
   const [showReplies, setShowReplies] = useState(true);
-  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({
-    votes: null,
-    recommended: null,
-    talking: null,
-  });
 
   const questions = useMemo(
     () =>
@@ -470,7 +497,6 @@ export default function HostPage() {
       ),
     [data?.questions],
   );
-  const questionMap = new Map(questions.map((q) => [q.id, q]));
   const visibleQuestions = showAnswered
     ? questions
     : questions.filter((q) => !q.speakerAnswered);
@@ -478,13 +504,6 @@ export default function HostPage() {
     (q) => q.id === data?.event.selectedQuestionId && !q.hidden,
   );
   const live = !!data?.session.live;
-  const recommendation = data?.recommendation;
-  const queue = (recommendation?.queue || []).flatMap((item) => {
-    const question = questionMap.get(item.questionId);
-    return question && (showAnswered || !question.speakerAnswered)
-      ? [{ ...item, question }]
-      : [];
-  });
 
   async function control(
     payload: Control & { title?: string; talkingPoints?: string },
@@ -518,11 +537,6 @@ export default function HostPage() {
           error: false,
         });
       }
-      if (payload.action === "closing")
-        setMessage({
-          text: "Recommendations requested. They appear once the agent has run.",
-          error: false,
-        });
       refresh();
       return result;
     } catch (error) {
@@ -538,21 +552,6 @@ export default function HostPage() {
     } finally {
       setPending("");
     }
-  }
-
-  function tabKey(event: React.KeyboardEvent) {
-    const order: Tab[] = ["votes", "recommended", "talking"];
-    const index = order.indexOf(tab);
-    let next: Tab | undefined;
-    if (event.key === "ArrowRight") next = order[(index + 1) % order.length];
-    if (event.key === "ArrowLeft")
-      next = order[(index - 1 + order.length) % order.length];
-    if (event.key === "Home") next = order[0];
-    if (event.key === "End") next = order[order.length - 1];
-    if (!next) return;
-    event.preventDefault();
-    setTab(next);
-    tabRefs.current[next]?.focus();
   }
 
   return (
@@ -641,38 +640,7 @@ export default function HostPage() {
             <div className="host-grid">
               <section className="host-main" aria-label="Questions">
                 <div className="section-head">
-                  <div
-                    className="tabs"
-                    role="tablist"
-                    aria-label="Question views"
-                    onKeyDown={tabKey}
-                  >
-                    {(
-                      [
-                        ["votes", "By votes", visibleQuestions.length],
-                        ["recommended", "Recommended", queue.length],
-                        ["talking", "Agent prompt", null],
-                      ] as const
-                    ).map(([value, label, count]) => (
-                      <button
-                        key={value}
-                        ref={(element) => {
-                          tabRefs.current[value] = element;
-                        }}
-                        type="button"
-                        role="tab"
-                        id={`tab-${value}`}
-                        aria-controls={`panel-${value}`}
-                        aria-selected={tab === value}
-                        tabIndex={tab === value ? 0 : -1}
-                        onClick={() => setTab(value)}
-                      >
-                        {label}
-                        {count !== null && <span className="count">{count}</span>}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="filters" hidden={tab === "talking"}>
+                  <div className="filters">
                     <label className="check">
                       <input
                         type="checkbox"
@@ -692,14 +660,7 @@ export default function HostPage() {
                   </div>
                 </div>
 
-                <div
-                  role="tabpanel"
-                  id="panel-votes"
-                  aria-labelledby="tab-votes"
-                  hidden={tab !== "votes"}
-                  tabIndex={0}
-                  className="panel"
-                >
+                <div className="panel">
                   {visibleQuestions.length ? (
                     <ol className="list">
                       {visibleQuestions.map((question, index) => (
@@ -726,119 +687,6 @@ export default function HostPage() {
                   )}
                 </div>
 
-                <div
-                  role="tabpanel"
-                  id="panel-recommended"
-                  aria-labelledby="tab-recommended"
-                  hidden={tab !== "recommended"}
-                  tabIndex={0}
-                  className="panel"
-                >
-                  <div className="panel-bar">
-                    <p className="hint">
-                      {recommendation
-                        ? `Agent-suggested order · ${timeLabel(recommendation.createdAt)}`
-                        : "Agent-suggested order, based on audience votes."}
-                    </p>
-                    <button
-                      type="button"
-                      className="button small"
-                      disabled={pending === "closing"}
-                      onClick={() => control({ action: "closing" })}
-                    >
-                      <Icon name="spark" size={16} />
-                      {pending === "closing"
-                        ? "Requesting…"
-                        : recommendation
-                          ? "Refresh"
-                          : "Recommend order"}
-                    </button>
-                  </div>
-                  {recommendation?.stale && (
-                    <Notice>
-                      Questions changed since this was generated. Refresh for
-                      an up-to-date order.
-                    </Notice>
-                  )}
-                  {queue.length ? (
-                    <ol className="list">
-                      {queue.map((item, index) => (
-                        <HostQuestion
-                          key={item.questionId}
-                          question={item.question}
-                          rank={index + 1}
-                          reason={item.reason}
-                          pending={!!pending}
-                          control={control}
-                          showReply={showReplies}
-                        />
-                      ))}
-                    </ol>
-                  ) : (
-                    <EmptyState
-                      title={
-                        recommendation
-                          ? "Nothing left to recommend"
-                          : "No recommendations yet"
-                      }
-                    >
-                      {data.event.agentPaused
-                        ? "The agent is paused. Resume it to generate recommendations."
-                        : recommendation
-                          ? "Pick any question from the votes view."
-                          : "Request an order when you are ready to take questions."}
-                    </EmptyState>
-                  )}
-                  {!!recommendation?.groups.length && (
-                    <div className="groups">
-                      <h3 className="subhead">Related questions</h3>
-                      {recommendation.groups.map((group, index) => (
-                        <section className="group" key={index}>
-                          <h4 className="group-title">{group.title}</h4>
-                          <ul className="group-list">
-                            {group.questionIds.map((id) => {
-                              const question = questionMap.get(id);
-                              return question ? (
-                                <li key={id} data-question-id={id}>
-                                  <span>{question.text}</span>
-                                  <span className="group-votes">
-                                    {plural(question.votes, "vote")}
-                                  </span>
-                                </li>
-                              ) : null;
-                            })}
-                          </ul>
-                        </section>
-                      ))}
-                      <p className="hint">
-                        Groups are suggestions. Each question keeps its own
-                        votes.
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                <div
-                  role="tabpanel"
-                  id="panel-talking"
-                  aria-labelledby="tab-talking"
-                  hidden={tab !== "talking"}
-                  className="panel"
-                >
-                  <TalkingPoints
-                    session={data.session}
-                    live={live}
-                    busy={pending === "update-session"}
-                    onDirtyChange={setDirty}
-                    save={async (title, talkingPoints) =>
-                      !!(await control({
-                        action: "update-session",
-                        title,
-                        talkingPoints,
-                      }))
-                    }
-                  />
-                </div>
               </section>
 
               <aside className="host-side" aria-label="Session controls">
@@ -918,10 +766,15 @@ export default function HostPage() {
                       uv run --project agent python box/run.py --session{" "}
                       {data.session.id}
                     </code>
-                    <p className="hint">
-                      Without --session, the agent follows the live session.
-                    </p>
                   </div>
+                  <button
+                    type="button"
+                    className="button small"
+                    onClick={() => setPromptOpen(true)}
+                  >
+                    <Icon name="spark" size={16} />
+                    Agent prompt
+                  </button>
                   <button
                     type="button"
                     className="button small subtle danger-text"
@@ -965,6 +818,30 @@ export default function HostPage() {
           </>
         )}
       </main>
+      {data && (
+        <AgentPromptDialog
+          open={promptOpen}
+          close={() => {
+            if (dirty && !confirm("Discard unsaved changes?")) return;
+            setDirty(false);
+            setPromptOpen(false);
+          }}
+        >
+          <TalkingPoints
+            session={data.session}
+            live={live}
+            busy={pending === "update-session"}
+            onDirtyChange={setDirty}
+            save={async (title, talkingPoints) =>
+              !!(await control({
+                action: "update-session",
+                title,
+                talkingPoints,
+              }))
+            }
+          />
+        </AgentPromptDialog>
+      )}
       <ResetDialog
         open={resetOpen}
         busy={pending === "reset"}

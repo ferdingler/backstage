@@ -755,26 +755,16 @@ export default function HostPage() {
                       control({ action: "agent", value: !value })
                     }
                   />
-                  <div className="agent-command">
-                    <p className="switch-label" id="agent-command-label">
-                      Agent for this session
-                    </p>
-                    <code
-                      aria-labelledby="agent-command-label"
-                      data-session-id={data.session.id}
+                  <div className="control-row">
+                    <button
+                      type="button"
+                      className="button small"
+                      onClick={() => setPromptOpen(true)}
                     >
-                      uv run --project agent python box/run.py --session{" "}
-                      {data.session.id}
-                    </code>
+                      <Icon name="spark" size={16} />
+                      Agent prompt
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="button small"
-                    onClick={() => setPromptOpen(true)}
-                  >
-                    <Icon name="spark" size={16} />
-                    Agent prompt
-                  </button>
                   <button
                     type="button"
                     className="button small subtle danger-text"

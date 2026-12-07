@@ -556,11 +556,7 @@ export default function HostPage() {
 
   return (
     <>
-      <Header label="Host" connected={null}>
-        <a className="header-link" href="/agent" target="_blank" rel="noreferrer">
-          Agent view
-        </a>
-      </Header>
+      <Header label="Host" connected={null} />
       <main id="main" tabIndex={-1} className="page wide">
         <a className="back-link" href="/host">
           ← All sessions

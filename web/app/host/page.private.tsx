@@ -226,11 +226,7 @@ export default function HostHome() {
 
   return (
     <>
-      <Header label="Host" connected={null}>
-        <a className="header-link" href="/agent" target="_blank" rel="noreferrer">
-          Agent view
-        </a>
-      </Header>
+      <Header label="Host" connected={null} />
       <main id="main" tabIndex={-1} className="page wide">
         <section className="session-bar" aria-label="Sessions">
           <h1 className="session-title">Sessions</h1>

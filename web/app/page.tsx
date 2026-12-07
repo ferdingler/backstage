@@ -81,11 +81,7 @@ export default function AudiencePage() {
 
   return (
     <>
-      <Header connected={data ? !error : null}>
-        <a className="header-link" href="#live-trace">
-          Live trace
-        </a>
-      </Header>
+      <Header connected={data ? !error : null} />
       <main id="main" tabIndex={-1} className="page narrow">
         <div className="agent-view-title">
           <h1 className="page-title">Ask the agent</h1>

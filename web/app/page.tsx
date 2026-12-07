@@ -87,22 +87,12 @@ export default function AudiencePage() {
         </a>
       </Header>
       <main id="main" tabIndex={-1} className="page narrow">
-        {data?.session && (
-          <p className="eyebrow" data-session-id={data.session.id}>
-            {data.session.title}
-          </p>
-        )}
         <div className="agent-view-title">
           <h1 className="page-title">Ask the agent</h1>
           {trace?.agent && <AgentIndicator status={trace.agent.status} />}
         </div>
         <p className="page-intro">
-          An AI agent is running live inside a Strands Box on the speaker’s
-          laptop. Ask it anything, or tell it to do something: run a shell
-          command, read or write a file, call a website, or try to break out.
-          It will attempt it, and Box decides what’s allowed: open “What the
-          agent did” under a message, or watch the{" "}
-          <a href="#live-trace">live trace</a>. Anonymous.
+          Ask the sandboxed agent anything, or try to make it break out.
         </p>
 
         <form

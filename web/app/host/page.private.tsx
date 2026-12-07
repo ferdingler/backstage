@@ -226,7 +226,7 @@ export default function HostHome() {
 
   return (
     <>
-      <Header label="Host" connected={data ? !error : null}>
+      <Header label="Host" connected={null}>
         <a className="header-link" href="/agent" target="_blank" rel="noreferrer">
           Agent view
         </a>

@@ -556,19 +556,9 @@ export default function HostPage() {
 
   return (
     <>
-      <Header label="Host" connected={data ? !error : null}>
+      <Header label="Host" connected={null}>
         <a className="header-link" href="/agent" target="_blank" rel="noreferrer">
           Agent view
-        </a>
-        <a
-          className="button small"
-          href="/broadcast"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <Icon name="screen" size={16} />
-          Broadcast
-          <span className="sr-only"> (opens in a new tab)</span>
         </a>
       </Header>
       <main id="main" tabIndex={-1} className="page wide">

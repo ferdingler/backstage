@@ -108,6 +108,10 @@ def decision(record: dict) -> dict | None:
         "kind": "decision", "verdict": verdict, "action": action, "resource": clean(resource, 400),
         "rule": clean(a.get("strands.box.policy.rule", ""), 120),
     }
+    # The agent's shell passes its trace context to Box, so a shell decision
+    # shares the trace of the agent run that caused it.
+    if record.get("traceId"):
+        event["traceId"] = record["traceId"]
     if verdict == "deny":
         if a.get("strands.box.policy.description"):
             event["reason"] = clean(a["strands.box.policy.description"], 300)
@@ -124,7 +128,10 @@ def span_event(span: dict) -> dict | None:
     start, end = int(span.get("startTimeUnixNano", 0)), int(span.get("endTimeUnixNano", 0))
     ms = max(0, (end - start) // 1_000_000)
     events = {e.get("name"): attrs(e.get("attributes")) for e in span.get("events", [])}
-    base = {"id": event_id(start, span.get("spanId"), name), "ms": ms}
+    base = {"id": event_id(start, span.get("spanId"), name), "ms": ms, "traceId": span.get("traceId", "")}
+    # The agent names the questions a run answers on every span of that run.
+    if a.get("backstage.question_ids"):
+        base["questionIds"] = ",".join(q for q in a["backstage.question_ids"] if q)
     if name == "chat":
         text, tools = message_text(events.get("gen_ai.choice", {}).get("message", ""))
         return {**base, "kind": "model", "text": clean(text, 700), "tools": ", ".join(t for t in tools if t),

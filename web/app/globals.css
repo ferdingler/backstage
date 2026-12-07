@@ -1488,3 +1488,33 @@ main:focus {
   align-items: stretch;
   gap: 0.6rem;
 }
+
+/* ---------- What the agent did, under one message ---------- */
+.what-happened {
+  margin-top: 0.75rem;
+}
+.what-happened summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.what-happened summary:hover {
+  color: var(--text);
+}
+.what-happened[open] summary {
+  margin-bottom: 0.5rem;
+}
+.trace-list.compact .trace:first-child {
+  border-top: 0;
+}
+.live-trace {
+  margin-top: 3rem;
+  scroll-margin-top: 5rem;
+}
+.live-trace .hint {
+  margin: 0.25rem 0 0.75rem;
+}

@@ -7,6 +7,7 @@ import os
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from typing import Any
 
+from opentelemetry import propagate
 from strands.sandbox import ExecutionResult, StreamChunk
 from strands.sandbox.not_a_sandbox_local_environment import NotASandboxLocalEnvironment
 
@@ -18,8 +19,12 @@ async def shell(command: str, executable: str = "zsh") -> dict:
     """Run bounded work through the configured shell, preserving real errors."""
     if not command or len(command) > 2_048:
         return {"status": "error", "content": [{"text": "Command must contain 1–2048 characters."}]}
+    # Box's shell reads TRACEPARENT, so its policy records join this tool call's trace.
+    carrier: dict[str, str] = {}
+    propagate.inject(carrier)
+    env = {**os.environ, **{k.upper(): v for k, v in carrier.items() if k in ("traceparent", "tracestate")}}
     process = await asyncio.create_subprocess_exec(
-        executable, "-c", command,
+        executable, "-c", command, env=env,
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
         limit=MAX_OUTPUT,
     )

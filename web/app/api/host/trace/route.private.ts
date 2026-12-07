@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 const kinds = new Set(["decision", "model", "tool", "run", "box"]);
 const text = new Set([
   "verdict", "action", "resource", "rule", "reason", "text", "tools",
-  "name", "input", "output", "status", "message", "runId",
+  "name", "input", "output", "status", "message", "runId", "traceId",
+  "questionIds",
 ]);
 const numbers = new Set(["tokensIn", "tokensOut", "ms"]);
 

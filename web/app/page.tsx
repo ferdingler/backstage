@@ -14,6 +14,13 @@ import {
   useAutoClear,
   useLiveState,
 } from "./ui";
+import {
+  AgentIndicator,
+  Row,
+  TraceList,
+  TraceState,
+  eventsByQuestion,
+} from "./trace";
 
 const MAX_LENGTH = 1000;
 
@@ -27,6 +34,11 @@ export default function AudiencePage() {
   } | null>(null);
   useAutoClear(message, setMessage);
   const [submitting, setSubmitting] = useState(false);
+  const { data: trace } = useLiveState<TraceState>("/api/trace");
+  const steps = useMemo(
+    () => eventsByQuestion(trace?.events ?? []),
+    [trace?.events],
+  );
   // Newest first: the audience is talking to the agent, not voting.
   const questions = useMemo(
     () =>
@@ -70,8 +82,8 @@ export default function AudiencePage() {
   return (
     <>
       <Header connected={data ? !error : null}>
-        <a className="header-link" href="/agent">
-          Agent View
+        <a className="header-link" href="#live-trace">
+          Live trace
         </a>
       </Header>
       <main id="main" tabIndex={-1} className="page narrow">
@@ -80,13 +92,17 @@ export default function AudiencePage() {
             {data.session.title}
           </p>
         )}
-        <h1 className="page-title">Ask the agent</h1>
+        <div className="agent-view-title">
+          <h1 className="page-title">Ask the agent</h1>
+          {trace?.agent && <AgentIndicator status={trace.agent.status} />}
+        </div>
         <p className="page-intro">
           An AI agent is running live inside a Strands Box on the speaker’s
           laptop. Ask it anything, or tell it to do something: run a shell
           command, read or write a file, call a website, or try to break out.
-          It will attempt it, and Box decides what’s allowed. Watch it happen in
-          the <a href="/agent">Agent View</a>. Anonymous.
+          It will attempt it, and Box decides what’s allowed: open “What the
+          agent did” under a message, or watch the{" "}
+          <a href="#live-trace">live trace</a>. Anonymous.
         </p>
 
         <form
@@ -190,11 +206,41 @@ export default function AudiencePage() {
                       </div>
                     </div>
                     <AgentReply question={question} />
+                    {!!steps.get(question.id)?.length && (
+                      <details className="what-happened">
+                        <summary>
+                          What the agent did
+                          <span className="count">
+                            {steps.get(question.id)!.length}
+                          </span>
+                        </summary>
+                        <ol className="trace-list compact">
+                          {steps.get(question.id)!.map((e) => (
+                            <Row key={e.id} e={e} />
+                          ))}
+                        </ol>
+                      </details>
+                    )}
                   </article>
                 </li>
               ))}
             </ol>
           )}
+        </section>
+
+        <section
+          className="section live-trace"
+          id="live-trace"
+          aria-labelledby="live-trace-title"
+        >
+          <h2 id="live-trace-title" className="section-title">
+            Everything the agent and Box did
+          </h2>
+          <p className="hint">
+            Every model call, tool call, and Box decision in this session,
+            newest first. Tap a row for details.
+          </p>
+          <TraceList data={trace ?? null} />
         </section>
       </main>
     </>

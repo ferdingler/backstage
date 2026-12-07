@@ -39,7 +39,7 @@ start)
     tmux new-window -t "$name" -n tunnel "tunnel create 3001 --name $tunnel_name; read -p 'tunnel stopped; Enter to close'"
     echo "Host console (Midway, only you): $host_url/host"
   fi
-  echo "Started. Host console: http://127.0.0.1:3001/host · Audience: $audience · Agent view: $audience/agent"
+  echo "Started. Host console: http://127.0.0.1:3001/host · Audience: $audience · Live trace: $audience/#live-trace"
   echo "./demo.sh attach to watch; ./demo.sh stop to shut down."
   ;;
 stop)

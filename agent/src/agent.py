@@ -274,6 +274,14 @@ class BackstageAgent:
         try:
             self._state.completion = WorkCompletion(work)
             self._sdk.system_prompt = system_prompt(self._state.completion.talking_points)
+            # Every span of this run names its questions, so the audience page can show
+            # each question what the agent did for it.
+            envelope = self._state.completion.envelope
+            self._sdk.trace_attributes = {
+                "service.name": "backstage-agent",
+                "backstage.work.kind": envelope["kind"],
+                "backstage.question_ids": envelope["questionIds"] if envelope["kind"] == "answers" else [],
+            }
             self._state.max_calls = min(6, work.get("maxCalls", 6))
             if cancelled.is_set():
                 reason = "cancelled"

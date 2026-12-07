@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const GET = route({ visitor: "mint", rate: "read" }, async () => {
   const live = await session.live();
   if (!live) return { session: null, agent: null, events: [] };
-  const [w, events] = await Promise.all([work.worker(), recentTraces(live.generation)]);
+  const [w, events] = await Promise.all([work.worker(), recentTraces(live.generation, 300)]);
   return {
     session: { id: live.id, title: live.title },
     agent: { status: work.agentStatus(live, w) },

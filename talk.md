@@ -62,8 +62,9 @@ decisions must use a mediated path such as Strands Shell.
 
 ## Check in on the live agent
 
-Show one original question and the labeled Backstage reply. Then open the Agent
-view (`/agent` on the audience site), which everyone in the room can open too: it
+Show one original question and the labeled Backstage reply, then open "What the
+agent did" under it: the commands it ran and Box's decisions on them. The live trace
+at the bottom of the same page, which everyone in the room can open too,
 shows the agent's model calls and tool calls next to every decision Box made about
 them, relayed from Box's own records. Compare it with the host's application
 activity.

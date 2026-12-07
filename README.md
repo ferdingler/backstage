@@ -90,7 +90,9 @@ Locally, the QR code only works on the same machine, so rehearse with two browse
 
 ## The Agent view
 
-`/agent` on the audience site shows, every few seconds, what the agent is doing and every decision Box made about it: each model call (tokens, the model's text, the tools it asked for), each tool call (the shell command and its output), and each allow or deny with the rule that decided it. Anyone in the audience can open it.
+The audience page shows it in two places, refreshed every few seconds. Under each message, **What the agent did** lists the shell commands the agent ran for it and every decision Box made about them. At the bottom, the **live trace** lists everything in the session: each model call (tokens, the model's text, the tools it asked for), each tool call (the shell command and its output), and each allow or deny with the rule that decided it. `/agent` redirects there.
+
+The agent tags every span of a run with the IDs of the questions it answers, and passes its trace context to Box's shell as `TRACEPARENT`, so Box's policy records join the same trace. The page matches a message to the runs that answered it by those IDs and trace IDs, over the latest 300 events.
 
 How it gets there: Box records its policy decisions, and the agent's Strands OpenTelemetry spans (sent to the OTLP endpoint Box gives the agent), in `~/.strands/box/r/<box id>/records.jsonl`. `box/relay.py` runs outside the box, turns new records into small display events, and posts them to the host listener (`POST /api/host/trace`, loopback only). The web app stores them under the live session in DynamoDB, and the public `GET /api/trace` reads the latest 150. Routine bookkeeping (heartbeats, state polls, TCP connects) is left out unless it was denied; the speaker's talking points and the closing-Q&A recommendation are never shown; home-directory paths are shortened to `~`.
 

@@ -30,13 +30,13 @@ start)
     "AWS_PROFILE=bedrock AWS_REGION=us-west-2 AUDIENCE_URL='$audience' PUBLIC_ORIGINS='$audience' HOST_ORIGINS='$host_url' npm start; read -p 'web stopped; Enter to close'"
   # Give the web app a moment before the agent and relay start polling it.
   sleep 4
-  tmux new-window -t "$name" -n agent -c "$root" "box/run.sh ${BACKSTAGE_SESSION:+--session $BACKSTAGE_SESSION}; read -p 'agent stopped; Enter to close'"
-  tmux new-window -t "$name" -n relay -c "$root" "python3 box/relay.py; read -p 'relay stopped; Enter to close'"
-  tmux new-window -t "$name" -n decisions -c "$root" "python3 box/decisions.py; read -p 'decisions stopped; Enter to close'"
+  tmux new-window -t "$name:" -n agent -c "$root" "box/run.sh ${BACKSTAGE_SESSION:+--session $BACKSTAGE_SESSION}; read -p 'agent stopped; Enter to close'"
+  tmux new-window -t "$name:" -n relay -c "$root" "python3 box/relay.py; read -p 'relay stopped; Enter to close'"
+  tmux new-window -t "$name:" -n decisions -c "$root" "python3 box/decisions.py; read -p 'decisions stopped; Enter to close'"
   if [ "${TUNNEL:-1}" != 0 ] && command -v tunnel >/dev/null; then
     # One tunnel per name: a second one on the same URL cross-wires requests.
     pkill -TERM -f "[t]unnel create 3001 --name $tunnel_name" 2>/dev/null || true
-    tmux new-window -t "$name" -n tunnel "tunnel create 3001 --name $tunnel_name; read -p 'tunnel stopped; Enter to close'"
+    tmux new-window -t "$name:" -n tunnel "tunnel create 3001 --name $tunnel_name; read -p 'tunnel stopped; Enter to close'"
     echo "Host console (Midway, only you): $host_url/host"
   fi
   echo "Started. Host console: http://127.0.0.1:3001/host · Audience: $audience · Live trace: $audience/#live-trace"
